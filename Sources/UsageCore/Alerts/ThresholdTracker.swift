@@ -45,9 +45,17 @@ public struct ThresholdTracker: Codable, Equatable {
             // cannot produce a new key (and a duplicate alert).
             var epoch = "none"
             if let reset = limit.resetsAt {
-                let rounded = (reset.timeIntervalSince1970 / 60).rounded() * 60
+                let rounded = reset.timeIntervalSince1970.rounded()
                 guard rounded.isFinite, let seconds = Int(exactly: rounded) else { continue }
                 epoch = String(seconds)
+                let prefix = "\(snapshot.provider.rawValue)|\(limit.id)|"
+                for key in fired where key.hasPrefix(prefix) {
+                    let fields = key.dropFirst(prefix.count).split(separator: "|", omittingEmptySubsequences: false)
+                    guard fields.count == 2, let previous = Double(fields[0]),
+                          abs(previous - rounded) <= 300 else { continue }
+                    fired.remove(key)
+                    fired.insert(prefix + epoch + "|" + fields[1])
+                }
             }
             var highestNew: Double?
             for threshold in sorted where limit.percentUsed >= threshold {

@@ -8,6 +8,7 @@ struct ProviderCardView: View {
     let now: Date
     let warn: Double
     let critical: Double
+    let claudeNotice: String?
 
     var body: some View {
         let snapshot = state?.snapshot
@@ -54,7 +55,7 @@ struct ProviderCardView: View {
                     }
                 }
                 ForEach(statusLines, id: \.self) { line in
-                    Text(line).font(.caption).foregroundStyle(.secondary)
+                    Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,7 +65,8 @@ struct ProviderCardView: View {
 
     private var statusLines: [String] {
         var lines: [String] = []
-        if let error = state?.lastError {
+        if let claudeNotice { lines.append(claudeNotice) }
+        if let error = state?.lastError, error != .notSetUp || claudeNotice == nil {
             lines.append(DisplayModel.statusMessage(for: error, provider: provider,
                                                     nextAttemptAt: state?.nextAttemptAt, now: now))
         }

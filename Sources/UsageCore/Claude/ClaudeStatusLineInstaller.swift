@@ -97,21 +97,26 @@ public struct ClaudeStatusLineInstaller {
             command.range(of: quote(script.path), options: .literal) != nil
     }
 
-    public var isInstalled: Bool {
-        guard let url = try? target(), let data = try? read(url), let document = try? SettingsDocument(data) else { return false }
-        return usesScript(document.command)
+    public func verify() throws {
+        guard let data = try read(target()) else { throw Problem.changed }
+        let document = try SettingsDocument(data)
+        guard usesScript(document.command) else { throw Problem.changed }
+    }
+
+    private func installing(over original: Data?) throws -> Data? {
+        let document = try SettingsDocument(original ?? Data("{}".utf8))
+        guard !usesScript(document.command) else { return nil }
+        let command = prefix + (document.command.map { " " + quote($0) } ?? "")
+        return try document.replacing(command)
     }
 
     public func install() throws {
         let url = try target()
         let original = try read(url)
-        let document = try SettingsDocument(original ?? Data("{}".utf8))
-        if usesScript(document.command) {
+        guard let installed = try installing(over: original) else {
             try refreshScript()
             return
         }
-        let command = prefix + (document.command.map { " " + quote($0) } ?? "")
-        let installed = try document.replacing(command)
         _ = try read(script)
         _ = try read(record)
         try beforeWrite?()
@@ -142,11 +147,9 @@ public struct ClaudeStatusLineInstaller {
         guard let original = unwrap(document.command) else { throw Problem.changed }
         let saved = try read(record).flatMap { try? JSONDecoder().decode(Restore.self, from: $0) }
         let restored: Data?
-        if let saved, current == saved.installed, saved.wasMissing && saved.original == nil {
-            restored = nil
-        } else if let saved, current == saved.installed, !saved.wasMissing,
-                  let bytes = saved.original, (try? SettingsDocument(bytes)) != nil {
-            restored = bytes
+        if let saved, current == saved.installed, saved.wasMissing == (saved.original == nil),
+           (try? installing(over: saved.original)) == current {
+            restored = saved.original
         } else {
             restored = try document.replacing(document.command == prefix ? nil : original)
         }

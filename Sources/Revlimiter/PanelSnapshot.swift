@@ -60,9 +60,9 @@ enum PanelSnapshot {
             }
             return ProviderState(snapshot: localized, lastSuccess: localized.fetchedAt)
         }
-        if environment["REVLIMITER_WAITING"] == "1" { states[.claude] = ProviderState(lastError: .notSetUp) }
+        if environment["REVLIMITER_WAITING"] == "1" || (notice(localization) != nil && states[.claude] == nil) { states[.claude] = ProviderState(lastError: .notSetUp) }
         for (name, scheme) in [("panel-light.png", ColorScheme.light), ("panel-dark.png", .dark)] {
-            let view = PanelProvidersView(states: states, now: now, warn: 80, critical: 95)
+            let view = PanelProvidersView(states: states, now: now, warn: 80, critical: 95, claudeNotice: notice(localization))
                 .padding(12)
                 .frame(width: 340)
                 .background(Color(nsColor: .windowBackgroundColor))
@@ -75,6 +75,14 @@ enum PanelSnapshot {
                   let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
             else { throw RenderError.missingImage(name) }
             try data.write(to: output.appendingPathComponent(name), options: .atomic)
+        }
+    }
+
+    private static func notice(_ localization: PanelLocalization) -> String? {
+        switch ProcessInfo.processInfo.environment["REVLIMITER_CLAUDE_NOTICE"] {
+        case "changed": localization.string("Another tool changed the status line. Turn Claude usage off and back on.")
+        case "json": localization.string("Check the JSON in ~/.claude/settings.json.")
+        default: nil
         }
     }
 
@@ -93,12 +101,13 @@ enum PanelSnapshot {
             for theme in ["light", "dark"] {
                 let dark = theme == "dark"
                 for visible in [true, false] {
-                    settings.claudeUsageEnabled = environment["REVLIMITER_CLAUDE"] != nil
+                    settings.claudeNotice = notice(localization)
+                    settings.claudeUsageEnabled = environment["REVLIMITER_CLAUDE"] != nil || settings.claudeNotice != nil
                     settings.claudeError = environment["REVLIMITER_CLAUDE"] == "error" ?
                         localization.string("Another tool changed the status line. Turn Claude usage off and back on.") : nil
                     settings.showMenuBarIcon = visible
                     let name = "settings-\(language)-\(theme)-\(visible ? "visible" : "hidden").png"
-                    let view = SettingsView(settings: settings, runningVersion: "1.0.1") {}
+                    let view = SettingsView(settings: settings, runningVersion: "1.0.1", maxHeight: environment["REVLIMITER_RENDER_HEIGHT"].flatMap { Double($0) } ?? .infinity) {}
                         .frame(width: 340)
                         .background(Color(nsColor: .windowBackgroundColor))
                         .environment(\.locale, localization.locale)

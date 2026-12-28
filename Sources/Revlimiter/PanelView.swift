@@ -22,7 +22,8 @@ struct PanelView: View {
     var body: some View {
         Group {
             if showSettings {
-                SettingsView(settings: model.settings, runningVersion: model.runningVersion) { showSettings = false }
+                SettingsView(settings: model.settings, runningVersion: model.runningVersion,
+                             maxHeight: (NSScreen.screens.map(\.visibleFrame.height).min() ?? 800) - 60) { showSettings = false }
             } else {
                 // Per-second ticks run only while the panel is on screen.
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -47,7 +48,7 @@ struct PanelView: View {
                 }
             }
             PanelProvidersView(states: states, now: now, warn: model.settings.warnThreshold,
-                               critical: model.settings.criticalThreshold)
+                               critical: model.settings.criticalThreshold, claudeNotice: model.settings.claudeNotice)
             HStack {
                 Text(latest.map { String(localized: "Updated \(Self.timeFormat.string(from: $0))") } ?? String(localized: "Not updated yet"))
                     .font(.caption).foregroundStyle(.secondary)
@@ -81,6 +82,7 @@ struct PanelProvidersView: View {
     let now: Date
     let warn: Double
     let critical: Double
+    let claudeNotice: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -89,7 +91,7 @@ struct PanelProvidersView: View {
                 if id != providers.first {
                     Divider()
                 }
-                ProviderCardView(provider: id, state: states[id], now: now, warn: warn, critical: critical)
+                ProviderCardView(provider: id, state: states[id], now: now, warn: warn, critical: critical, claudeNotice: id == .claude ? claudeNotice : nil)
             }
         }
     }

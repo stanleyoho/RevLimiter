@@ -29,6 +29,38 @@ import UsageCore
         }
     }
 
+    @Test func lockDuringSpawn() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let group = DispatchGroup()
+        let stop = DispatchGroup()
+        stop.enter()
+        defer {
+            stop.leave()
+            group.wait()
+        }
+        for _ in 0..<4 {
+            DispatchQueue.global().async(group: group) {
+                while stop.wait(timeout: .now()) == .timedOut {
+                    var pid: pid_t = 0
+                    let command = strdup("/usr/bin/true")
+                    defer { free(command) }
+                    var arguments = [command, nil]
+                    if posix_spawn(&pid, "/usr/bin/true", nil, nil, &arguments, nil) == 0 {
+                        waitpid(pid, nil, 0)
+                    }
+                }
+            }
+        }
+        for _ in 0..<2000 {
+            guard case .acquired = SingleInstanceLock.acquire(at: url),
+                  case .acquired = SingleInstanceLock.acquire(at: url) else {
+                Issue.record("Lock remained held during spawn")
+                return
+            }
+        }
+    }
+
     @Test func singleInstanceCreatesMissingParent() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

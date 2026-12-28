@@ -14,6 +14,7 @@ final class AppSettings {
     var claudeUsageEnabled: Bool {
         didSet { defaults.set(claudeUsageEnabled, forKey: "claudeUsageEnabled") }
     }
+    var claudeNotice: String?
     var claudeError: String?
     @ObservationIgnored var changeClaude: ((Bool) -> Void)?
     @ObservationIgnored var checkClaude: (() -> Void)?

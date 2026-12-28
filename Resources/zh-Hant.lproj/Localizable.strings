@@ -127,3 +127,4 @@
 "Could not update the Claude status line script. Check file permissions." = "無法更新 Claude 狀態列腳本，請檢查檔案權限。";
 "Could not remove the Claude usage folder. Check file permissions." = "無法刪除 Claude 用量資料夾，請檢查檔案權限。";
 "Could not restore Claude settings. Check file permissions." = "無法還原 Claude 設定，請檢查檔案權限。";
+"https://github.com/stanleyoho/revlimiter#claude-code" = "https://github.com/stanleyoho/revlimiter/blob/main/README.zh-TW.md#claude-code";

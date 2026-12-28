@@ -22,6 +22,40 @@ import Foundation
         #expect(tracker.alerts(for: snapshot, thresholds: [80, 95], now: now).map(\.threshold) == [95])
     }
 
+    @Test func resetDrift() {
+        for delta in [61, 300, 301, 200] {
+            var tracker = ThresholdTracker()
+            for index in 0...3 {
+                let reset = now.addingTimeInterval(Double(3600 + index * delta))
+                let sample = snap(85, resetsAt: reset, id: "a|b")
+                let alerts = tracker.alerts(for: sample, thresholds: [80], now: now)
+                #expect(alerts.count == (index == 0 || delta == 301 ? 1 : 0))
+            }
+        }
+    }
+
+    @Test func driftBelowThreshold() {
+        var tracker = ThresholdTracker()
+        for (index, percent) in [85.0, 70, 85].enumerated() {
+            let reset = now.addingTimeInterval(Double(3600 + index * 200))
+            let alerts = tracker.alerts(for: snap(percent, resetsAt: reset), thresholds: [80], now: now)
+            #expect(alerts.count == (index == 0 ? 1 : 0))
+        }
+    }
+
+    @Test func moveAllThresholdsForOneLimit() {
+        var tracker = ThresholdTracker()
+        let reset = now.addingTimeInterval(3600)
+        for id in ["a", "a|b"] {
+            _ = tracker.alerts(for: snap(99, resetsAt: reset, id: id), thresholds: [80, 95], now: now)
+        }
+        _ = tracker.alerts(for: snap(99, resetsAt: nil, id: "a"), thresholds: [80], now: now)
+        let moved = snap(70, resetsAt: reset.addingTimeInterval(-300), id: "a")
+        _ = tracker.alerts(for: moved, thresholds: [80], now: now)
+        #expect(tracker.fired == ["codex|a|1800003300|80", "codex|a|1800003300|95",
+                                  "codex|a|b|1800003600|80", "codex|a|b|1800003600|95", "codex|a|none|80"])
+    }
+
     @Test func firesOnce() {
         var t = ThresholdTracker()
         let reset = now.addingTimeInterval(3600)

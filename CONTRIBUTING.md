@@ -125,9 +125,25 @@ Do not use public issues. See [SECURITY.md](SECURITY.md).
 
 ## Claude Code smoke test
 
-Quit only your test instance between runs. Set `export CFFIXED_USER_HOME="$(mktemp -d)"` and `export HOME="$CFFIXED_USER_HOME"` in a fresh shell. Launch the test binary directly from that shell and verify its settings path points inside this directory.
+On macOS 27, setting CFFIXED_USER_HOME and HOME changes FileManager’s home directory, but UserDefaults still writes to the real `~/Library/Preferences/<bundle-id>.plist`. Give the test copy its own preferences domain before launching it. From the repository root, run these commands in a fresh shell:
+
+```sh
+original_home="$HOME"
+testdir=$(mktemp -d)
+app="$testdir/Revlimiter.app"
+testid="io.github.stanleyoho.revlimiter.test.$(uuidgen)"
+ditto build/Revlimiter.app "$app"
+plutil -replace CFBundleIdentifier -string "$testid" "$app/Contents/Info.plist"
+codesign --force --sign - "$app"
+```
+
+After the steps below, quit the copy, exit the temporary home with `unset CFFIXED_USER_HOME` and run `export HOME="$original_home"` before running `defaults delete "$testid"`.
+
+Quit only your test instance between runs. Set `export CFFIXED_USER_HOME="$(mktemp -d)"` and `export HOME="$CFFIXED_USER_HOME"` in that same shell. Launch `"$app/Contents/MacOS/Revlimiter"` directly from that shell and verify its settings path points inside this directory.
 
 1. Create `$HOME/.claude/settings.json` with `{"statusLine":{"type":"command","command":"cat"}}`. Save a separate copy. Enable **Show Claude usage**. Compare the backup and command, then check the waiting card above Codex.
 2. Create an empty transcript in the temporary home. Pipe JSON with `session_id`, its absolute `transcript_path` and `rate_limits` into the installed command using that HOME. Give `five_hour` and `seven_day` numeric `used_percentage` and future Unix `resets_at` values. Check byte-identical output and two rows within 30 seconds.
+   With usage enabled, save the installed settings, then replace the file with invalid JSON. Check both the panel and Settings for a JSON error within 30 seconds. Restore the installed file and check that both notices clear. Replace the command with `cat`, check both views for a changed status line within 30 seconds, then restore the installed file and check that both notices clear again.
+
 3. Disable the toggle and compare settings with the copy using `cmp`. Verify the panel, menu bar and pill omit Claude after disabling and after a restart in the same isolated home.
 4. Replace the temporary settings with invalid JSON. Try enabling again. Check the error, the off switch and unchanged bytes.

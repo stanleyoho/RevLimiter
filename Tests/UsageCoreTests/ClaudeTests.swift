@@ -155,7 +155,7 @@ struct ClaudeTests {
         poller?.stop()
         poller = nil
         store.remove(.claude)
-        try box.provider.removeUsageDirectory()
+        try await box.provider.removeUsageDirectory().value
         release.continuation.finish()
         for await _ in finished.stream {}
         await #expect(throws: ProviderError.notSetUp) { try await box.provider.fetch(now: box.now) }
@@ -194,7 +194,7 @@ struct ClaudeTests {
         defer { box.clean() }
         if text != "absent" { try Data(text.utf8).write(to: box.file) }
         try box.installer.install()
-        #expect(box.installer.isInstalled)
+        try box.installer.verify()
         try box.installer.restore()
         #expect((try? Data(contentsOf: box.file)) == (text == "absent" ? nil : Data(text.utf8)))
     }
@@ -361,7 +361,7 @@ extension ClaudeTests {
         for step in ["restore", "install", "restore"] {
             if step == "install" { try box.installer.install() }
             else { #expect(throws: ClaudeStatusLineInstaller.Problem.changed) { try box.installer.restore() } }
-            #expect(box.installer.isInstalled)
+            try box.installer.verify()
             #expect(try Data(contentsOf: box.file) == wrapped)
             #expect(try Data(contentsOf: record) == saved)
             #expect(FileManager.default.fileExists(atPath: box.script.path))
@@ -434,7 +434,7 @@ extension ClaudeTests {
         }
         try bytes.write(to: box.file)
         try box.installer.install()
-        #expect(box.installer.isInstalled)
+        try box.installer.verify()
         #expect(try fm.destinationOfSymbolicLink(atPath: box.folder.path) == target.path)
         if mode == "restore" {
             try box.installer.restore()
@@ -450,11 +450,11 @@ extension ClaudeTests {
         let fm = FileManager.default
         try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: parent.path)
         defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: parent.path) }
-        #expect(throws: (any Error).self) { try box.provider.removeUsageDirectory() }
+        #expect(throws: (any Error).self) { _ = try box.provider.removeUsageDirectory() }
         #expect(fm.fileExists(atPath: box.usage.path))
     }
 
-    @Test func persistentRemovalFailure() throws {
+    @MainActor @Test func persistentRemovalFailure() async throws {
         let box = try Sandbox()
         defer { box.clean() }
         let file = box.usage.appendingPathComponent("locked")
@@ -465,7 +465,12 @@ extension ClaudeTests {
         try #require(fchflags(descriptor, UInt32(UF_IMMUTABLE)) == 0)
         defer { #expect(fchflags(descriptor, 0) == 0) }
         let start = ContinuousClock.now
-        #expect(throws: (any Error).self) { try box.provider.removeUsageDirectory() }
+        let deletion = try box.provider.removeUsageDirectory()
+        #expect(start.duration(to: .now) < .milliseconds(500))
+        try FileManager.default.createDirectory(at: box.usage, withIntermediateDirectories: false)
+        try Data().write(to: file)
+        await #expect(throws: (any Error).self) { try await deletion.value }
+        #expect(FileManager.default.fileExists(atPath: file.path))
         let elapsed = start.duration(to: .now)
         #expect(elapsed >= .milliseconds(950))
         #expect(elapsed < .seconds(10))
@@ -489,13 +494,13 @@ extension ClaudeTests {
             }
             defer { writer.cancel() }
             for await _ in ready.stream { break }
-            try box.provider.removeUsageDirectory()
+            try await box.provider.removeUsageDirectory().value
             writer.cancel()
             await writer.value
             #expect(!fm.fileExists(atPath: box.usage.path))
             #expect(try fm.contentsOfDirectory(atPath: box.usage.deletingLastPathComponent().path).isEmpty)
         }
-        try box.provider.removeUsageDirectory()
+        try await box.provider.removeUsageDirectory().value
     }
 }
 
@@ -547,6 +552,40 @@ extension ClaudeTests {
         let expected = try #require(JSONSerialization.jsonObject(with: settings) as? NSDictionary)
         #expect(expected.isEqual(result))
         #expect(try box.command() == command)
+    }
+
+    @Test func verifyProblems() throws {
+        typealias Problem = ClaudeStatusLineInstaller.Problem
+        let box = try Sandbox()
+        defer { box.clean() }
+        #expect(throws: Problem.changed) { try box.installer.verify() }
+        for (text, problem) in [("", Problem.invalidJSON), ("{", .invalidJSON), ("{}", .changed),
+                                ("{\"statusLine\":1}", .invalidStatus)] {
+            try Data(text.utf8).write(to: box.file)
+            #expect(throws: problem) { try box.installer.verify() }
+        }
+        try commandSettings("cat").write(to: box.file)
+        #expect(throws: Problem.changed) { try box.installer.verify() }
+        try box.installer.install()
+        let installed = try Data(contentsOf: box.file)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: box.file.path)
+        #expect(throws: CocoaError.self) { try box.installer.verify() }
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: box.file.path)
+        try box.installer.verify()
+        #expect(try Data(contentsOf: box.file) == installed)
+        try FileManager.default.removeItem(at: box.file)
+        try FileManager.default.createSymbolicLink(at: box.file, withDestinationURL: box.home.appendingPathComponent("missing"))
+        #expect(throws: Problem.unsafeFile) { try box.installer.verify() }
+        try FileManager.default.removeItem(at: box.folder)
+        #expect(throws: Problem.missingFolder) { try box.installer.verify() }
+    }
+
+    @Test func substitutedOriginal() throws {
+        try verifyDamagedRecord { $0.original = Data("{}".utf8).base64EncodedString() }
+    }
+
+    @Test func inconsistentAbsence() throws {
+        try verifyDamagedRecord { $0.wasMissing = true }
     }
 
     @Test func missingOriginal() throws {

@@ -17,6 +17,7 @@ public final class SingleInstanceLock {
     }
 
     deinit {
+        flock(descriptor, LOCK_UN)
         close(descriptor)
     }
 
