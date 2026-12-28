@@ -86,10 +86,7 @@ final class AppModel {
         }
         settings.changeClaude = { [weak self] enabled in self?.setClaude(enabled) }
         settings.checkClaude = { [weak self] in
-            guard let self, self.settings.claudeUsageEnabled else { return }
-            let changedMessage = String(localized: "Another tool changed the status line. Turn Claude usage off and back on.")
-            guard self.settings.claudeError == nil || self.settings.claudeError == changedMessage else { return }
-            self.settings.claudeError = self.installer.isInstalled ? nil : changedMessage
+            self?.verifyClaude()
         }
         if settings.claudeUsageEnabled { setClaude(true, starting: true) }
         poller.start()
@@ -97,9 +94,50 @@ final class AppModel {
         AppDelegate.onReopen = { [weak self] in self?.settings.showFloatingPill = true }
     }
 
+    @ObservationIgnored private var verification: Task<Void, Never>?
+
+    private func verifyClaude() {
+        guard settings.claudeUsageEnabled else {
+            settings.claudeNotice = nil
+            return
+        }
+        do {
+            try installer.verify()
+            settings.claudeNotice = nil
+        } catch {
+            settings.claudeNotice = switch error {
+            case ClaudeStatusLineInstaller.Problem.missingFolder: String(localized: "Open Claude Code first to create ~/.claude.")
+            case ClaudeStatusLineInstaller.Problem.invalidJSON: String(localized: "Check the JSON in ~/.claude/settings.json.")
+            case ClaudeStatusLineInstaller.Problem.invalidStatus: String(localized: "Check the statusLine command in ~/.claude/settings.json.")
+            case ClaudeStatusLineInstaller.Problem.unsafeFile: String(localized: "Check the settings and script file types in ~/.claude.")
+            case ClaudeStatusLineInstaller.Problem.changed: String(localized: "Another tool changed the status line. Turn Claude usage off and back on.")
+            default: String(localized: "Could not set up Claude usage. Check file permissions.")
+            }
+        }
+    }
+
+    private func removalFailed() {
+        let message = String(localized: "Could not remove the Claude usage folder. Check file permissions.")
+        var lines = settings.claudeError?.components(separatedBy: "\n") ?? []
+        if !lines.contains(message) { lines.append(message) }
+        settings.claudeError = lines.joined(separator: "\n")
+    }
+
     private func setClaude(_ enabled: Bool, starting: Bool = false) {
         let fm = FileManager.default
+        verification?.cancel()
         settings.claudeError = nil
+        defer {
+            verifyClaude()
+            if settings.claudeUsageEnabled {
+                verification = Task { [weak self] in
+                    while !Task.isCancelled {
+                        do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                        self?.verifyClaude()
+                    }
+                }
+            }
+        }
         do {
             if enabled {
                 let existed = fm.fileExists(atPath: usageDirectory.path)
@@ -127,8 +165,13 @@ final class AppModel {
                 claudePoller = nil
                 store.remove(.claude)
                 settings.claudeUsageEnabled = false
-                do { try ClaudeProvider(directory: usageDirectory).removeUsageDirectory() }
-                catch { settings.claudeError = String(localized: "Could not remove the Claude usage folder. Check file permissions.") }
+                do {
+                    let deletion = try ClaudeProvider(directory: usageDirectory).removeUsageDirectory()
+                    Task { [weak self] in
+                        do { try await deletion.value }
+                        catch { self?.removalFailed() }
+                    }
+                } catch { removalFailed() }
                 try installer.restore()
             }
         } catch {
@@ -148,7 +191,7 @@ final class AppModel {
         }
     }
 
-    deinit { updateSchedule?.cancel() }
+    deinit { verification?.cancel(); updateSchedule?.cancel() }
 
     func openInsights() { insightsWindow.show(model: self) }
 

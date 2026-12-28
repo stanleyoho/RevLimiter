@@ -9,13 +9,17 @@ public struct ClaudeProvider: UsageProvider {
         self.directory = directory
     }
 
-    public func removeUsageDirectory() throws {
+    public func removeUsageDirectory() throws -> Task<Void, any Error> {
         let retired = directory.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
         guard rename(directory.path, retired.path) == 0 else {
             let failure = errno
-            if failure == ENOENT { return }
+            if failure == ENOENT { return Task {} }
             throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
         }
+        return Task.detached { try Self.delete(retired) }
+    }
+
+    private static func delete(_ retired: URL) throws {
         let deadline = ContinuousClock.now + .seconds(1)
         while true {
             do {

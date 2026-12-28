@@ -127,3 +127,4 @@
 "Could not update the Claude status line script. Check file permissions." = "Could not update the Claude status line script. Check file permissions.";
 "Could not remove the Claude usage folder. Check file permissions." = "Could not remove the Claude usage folder. Check file permissions.";
 "Could not restore Claude settings. Check file permissions." = "Could not restore Claude settings. Check file permissions.";
+"https://github.com/stanleyoho/revlimiter#claude-code" = "https://github.com/stanleyoho/revlimiter#claude-code";

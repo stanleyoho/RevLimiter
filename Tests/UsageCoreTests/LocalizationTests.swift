@@ -2,6 +2,12 @@ import Foundation
 import Testing
 
 @Suite struct LocalizationTests {
+    @Test func claudeHelpURL() throws {
+        let key = "https://github.com/stanleyoho/revlimiter#claude-code"
+        #expect(try Self.table("en")[key] == key)
+        #expect(try Self.table("zh-Hant")[key] == "https://github.com/stanleyoho/revlimiter/blob/main/README.zh-TW.md#claude-code")
+    }
+
     private static func table(_ lang: String) throws -> [String: String] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

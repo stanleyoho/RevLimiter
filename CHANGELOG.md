@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Scroll through Settings on short displays while keeping Done in reach. The Claude help link now opens the Chinese guide in Traditional Chinese.
+- The panel and Settings explain Claude configuration errors and clear the notice when you fix them.
+- Turning off Claude usage checks the restore record before replacing settings and keeps the menu responsive while deleting usage files.
+- Small changes to reset times no longer trigger repeat alerts. Reopening the app immediately after quitting now releases the previous instance’s lock reliably.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
