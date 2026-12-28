@@ -7,6 +7,8 @@ struct SettingsView: View {
     let maxHeight: CGFloat
     let close: () -> Void
 
+    @State private var contentHeight: CGFloat = 0
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -68,6 +70,8 @@ struct SettingsView: View {
                     }
                     Text("Turned-off services are also hidden from the floating pill").font(.caption).foregroundStyle(.secondary)
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                .padding(.trailing, contentHeight > maxHeight - 60 ? 16 : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: max(0, maxHeight - 60))

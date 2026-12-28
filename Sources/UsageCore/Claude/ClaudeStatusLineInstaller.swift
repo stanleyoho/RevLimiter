@@ -144,6 +144,7 @@ public struct ClaudeStatusLineInstaller {
         let url = try target()
         guard let current = try read(url) else { throw Problem.changed }
         let document = try SettingsDocument(current)
+        guard usesScript(document.command) else { return }
         guard let original = unwrap(document.command) else { throw Problem.changed }
         let saved = try read(record).flatMap { try? JSONDecoder().decode(Restore.self, from: $0) }
         let restored: Data?

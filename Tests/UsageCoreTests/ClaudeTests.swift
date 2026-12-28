@@ -324,6 +324,54 @@ extension ClaudeTests {
         #expect((try? fm.contentsOfDirectory(atPath: box.folder.path))?.count ?? 0 == (kind == "folder" ? 0 : 1))
     }
 
+    @Test(arguments: ["{}", #"{"statusLine":{"type":"command","command":"date"}}"#])
+    func externalReplacement(_ text: String) throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        try commandSettings("cat").write(to: box.file)
+        try box.installer.install()
+        let record = box.folder.appendingPathComponent("revlimiter-restore.json")
+        let saved = try Data(contentsOf: record)
+        let script = try Data(contentsOf: box.script)
+        let external = Data(text.utf8)
+        try external.write(to: box.file)
+        try box.installer.restore()
+        try box.installer.restore()
+        #expect(try Data(contentsOf: box.file) == external)
+        #expect(try Data(contentsOf: record) == saved)
+        #expect(try Data(contentsOf: box.script) == script)
+        try box.installer.install()
+        try box.installer.restore()
+        #expect(try Data(contentsOf: box.file) == external)
+    }
+
+    @Test(arguments: ["race", "broken", "directory", "dangling", "missing", "permissions", "invalidStatus"])
+    func blockedRestore(_ kind: String) throws {
+        let box = try Sandbox()
+        defer { box.clean() }
+        let fm = FileManager.default
+        try box.installer.install()
+        var installer = box.installer
+        let replacement = try commandSettings("date")
+        switch kind {
+        case "race":
+            installer.beforeWrite = { try replacement.write(to: box.file) }
+        case "broken":
+            try Data("{".utf8).write(to: box.file)
+        case "invalidStatus":
+            try Data(#"{"statusLine":1}"#.utf8).write(to: box.file)
+        case "permissions":
+            try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: box.file.path)
+        default:
+            try fm.removeItem(at: box.file)
+            if kind == "directory" { try fm.createDirectory(at: box.file, withIntermediateDirectories: false) }
+            if kind == "dangling" { try fm.createSymbolicLink(at: box.file, withDestinationURL: box.home.appendingPathComponent("missing")) }
+        }
+        #expect(throws: (any Error).self) { try installer.restore() }
+        #expect(fm.fileExists(atPath: box.script.path))
+        if kind == "race" { #expect(try Data(contentsOf: box.file) == replacement) }
+    }
+
     @Test func unrelatedEditWithOriginalCommand() throws {
         let box = try Sandbox()
         defer { box.clean() }
