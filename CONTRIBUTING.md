@@ -137,7 +137,7 @@ plutil -replace CFBundleIdentifier -string "$testid" "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 ```
 
-After the steps below, quit the copy, exit the temporary home with `unset CFFIXED_USER_HOME` and run `export HOME="$original_home"` before running `defaults delete "$testid"`.
+After the steps below, quit the copy, exit the temporary home with `unset CFFIXED_USER_HOME` and run `export HOME="$original_home"` before running `defaults delete "$testid"`. Check `plist="$HOME/Library/Preferences/$testid.plist"`. If it remains, verify that `plutil -p "$plist"` shows an empty dictionary before removing only that run’s file with `rm "$plist"`. Record the test ID and the result of `test ! -e "$plist"` in the handoff.
 
 Quit only your test instance between runs. Set `export CFFIXED_USER_HOME="$(mktemp -d)"` and `export HOME="$CFFIXED_USER_HOME"` in that same shell. Launch `"$app/Contents/MacOS/Revlimiter"` directly from that shell and verify its settings path points inside this directory.
 

@@ -187,7 +187,8 @@ final class AppModel {
             case ClaudeStatusLineInstaller.Problem.changed: String(localized: "Settings changed during setup. Try again.")
             default: String(localized: "Could not set up Claude usage. Check file permissions.")
             }
-            settings.claudeError = [settings.claudeError, reason].compactMap { $0 }.joined(separator: "\n")
+            settings.claudeError = [settings.claudeError, reason,
+                                    enabled ? nil : String(localized: "After fixing the issue, turn Show Claude usage on and then off again to restore your settings.")].compactMap { $0 }.joined(separator: "\n")
         }
     }
 
