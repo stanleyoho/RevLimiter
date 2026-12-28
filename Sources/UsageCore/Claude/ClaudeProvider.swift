@@ -5,7 +5,17 @@ public struct ClaudeProvider: UsageProvider {
     public let id = ProviderID.claude
     public let directory: URL
 
+    private let plan: ClaudePlan?
+
     public init(directory: URL) {
+        let usage = SnapshotFile.defaultURL.deletingLastPathComponent().appendingPathComponent("claude-usage")
+        let environment = ProcessInfo.processInfo.environment
+        let plan = ClaudePlan(home: FileManager.default.homeDirectoryForCurrentUser, path: (environment["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin")
+        self.init(directory: directory, plan: directory.path == usage.path ? plan : nil)
+    }
+
+    init(directory: URL, plan: ClaudePlan?) {
+        self.plan = plan
         self.directory = directory
     }
 
@@ -115,6 +125,6 @@ public struct ClaudeProvider: UsageProvider {
         }
         append(five, key: "five_hour", label: String(localized: "5-hour"), group: .session, duration: 18000)
         append(week, key: "seven_day", label: String(localized: "Weekly"), group: .weekly, duration: 604800)
-        return ProviderSnapshot(provider: id, planBadge: nil, limits: limits, fetchedAt: Date(timeIntervalSince1970: latest), note: nil)
+        return ProviderSnapshot(provider: id, planBadge: await plan?.badge(), limits: limits, fetchedAt: Date(timeIntervalSince1970: latest), note: nil)
     }
 }

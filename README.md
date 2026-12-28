@@ -120,11 +120,11 @@ Sign in to Codex CLI. For Gemini, install the official CLI with `curl -fsSL http
 
 ### Claude Code
 
-In Settings, turn on **Show Claude usage**, then use Claude Code once. Revlimiter checks local samples every 30 seconds. Only Claude Code activity refreshes the numbers. The status line does not supply a Fable weekly limit or plan name. Within one reset period the highest reported percentage wins, so a mid-period reduction may take until reset to appear.
+In Settings, turn on **Show Claude usage**, then use Claude Code once. Revlimiter checks local samples every 30 seconds. Only Claude Code activity refreshes the numbers. The status line does not supply a Fable weekly limit or plan name. With valid usage, Revlimiter runs the local Claude CLI (`claude auth status --json`) and uses only login status and subscription type. The badge shows the current CLI account’s plan. Historical samples have no account identity and may include other accounts. If signed out, the CLI is unavailable, fails or times out, or the plan is unrecognized, usage stays visible without a badge. Within one reset period the highest reported percentage wins, so a mid-period reduction may take until reset to appear.
 
 **Still missing?** Check your subscription and trust the project folder. Check for `disableAllHooks`, a project-specific `statusLine` or a custom `CLAUDE_CONFIG_DIR`. Automatic setup uses the default user configuration.
 
-Revlimiter reads and edits `~/.claude/settings.json`, backs it up to `settings.json.before-revlimiter` (with a timestamp on collision), saves restore data in `revlimiter-restore.json` and installs `revlimiter-statusline.sh` alongside it. The script checks the transcript modification time and forwards stdin to your original command. It stores the format version, sample time and `rate_limits` under `~/Library/Application Support/Revlimiter/claude-usage/` using the session ID as the filename. Revlimiter reads those files and refreshes `active`. Claude usage collection reads no login token and makes no request to Anthropic.
+Revlimiter reads and edits `~/.claude/settings.json`, backs it up to `settings.json.before-revlimiter` (with a timestamp on collision), saves restore data in `revlimiter-restore.json` and installs `revlimiter-statusline.sh` alongside it. The script checks the transcript modification time and forwards stdin to your original command. It stores the format version, sample time and `rate_limits` under `~/Library/Application Support/Revlimiter/claude-usage/` using the session ID as the filename. Revlimiter reads those files and refreshes `active`. Claude usage collection reads no login token and makes no direct request to Anthropic.
 
 Turn the switch off before uninstalling. For manual cleanup, compare the backup with current settings and restore just the original `statusLine` (remove it if previously absent). Check that no command references the script, then delete the script, restore file and usage directory. Delete backups once you no longer need them. Without a fresh marker the script stops saving samples after 24 hours.
 
@@ -141,7 +141,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
-- Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. The status line script checks the transcript modification time without reading the contents.
+- Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. For valid samples, Revlimiter reads login status and subscription type from the local Claude CLI’s JSON output. The status line script checks the transcript modification time without reading the contents.
 - Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
 - Gemini usage comes from the official `agy` command’s standard output. Revlimiter does not read its sign-in files.
 

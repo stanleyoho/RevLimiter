@@ -114,6 +114,7 @@ public struct ProviderState: Equatable, Sendable {
             consecutiveFailures = 0
             isRestored = false
         case .failure(let error):
+            if snapshot?.provider == .claude { snapshot?.planBadge = nil }
             lastError = error
             consecutiveFailures += 1
         }

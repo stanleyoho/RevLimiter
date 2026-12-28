@@ -120,11 +120,11 @@ Revlimiter 沒有 Dock 圖示，出現在兩個地方：
 
 ### Claude Code
 
-在設定打開「顯示 Claude 用量」，再用一次 Claude Code。Revlimiter 每 30 秒檢查本機檔案，只有使用 Claude Code 時才會更新用量。狀態列沒有提供 Fable 每週額度或方案名稱。同一期取最高用量，所以中途調降的數字可能要等到重置才會反映。
+在設定打開「顯示 Claude 用量」，再用一次 Claude Code。Revlimiter 每 30 秒檢查本機檔案，只有使用 Claude Code 時才會更新用量。狀態列沒有提供 Fable 每週額度或方案名稱。讀到有效用量時，Revlimiter 執行本機 Claude CLI（`claude auth status --json`），只取登入狀態與方案類型。標籤顯示目前 CLI 帳號的方案。歷史取樣沒有帳號識別資訊，可能包含其他帳號的用量。登出、CLI 無法使用、執行失敗、逾時或無法辨識方案時，卡片仍顯示用量，並隱藏方案標籤。同一期取最高用量，所以中途調降的數字可能要等到重置才會反映。
 
 **一直沒出現？** 請確認帳號有訂閱、已信任專案資料夾，再檢查是否啟用 `disableAllHooks`、專案另設 `statusLine`，或自訂了 `CLAUDE_CONFIG_DIR`。自動安裝使用預設的個人設定目錄。
 
-Revlimiter 讀取並修改 `~/.claude/settings.json`，在同一目錄備份為 `settings.json.before-revlimiter`（同名時加時間戳），把還原資料存入 `revlimiter-restore.json`，並安裝 `revlimiter-statusline.sh`。腳本查詢對話紀錄檔的修改時間，把輸入轉交原指令，並以工作階段 ID 為檔名，在 `~/Library/Application Support/Revlimiter/claude-usage/` 儲存格式版本、取樣時間和 `rate_limits`。Revlimiter 讀取這些檔案並更新 `active`。Claude 用量功能不讀取登入權杖，也不向 Anthropic 發出請求。
+Revlimiter 讀取並修改 `~/.claude/settings.json`，在同一目錄備份為 `settings.json.before-revlimiter`（同名時加時間戳），把還原資料存入 `revlimiter-restore.json`，並安裝 `revlimiter-statusline.sh`。腳本查詢對話紀錄檔的修改時間，把輸入轉交原指令，並以工作階段 ID 為檔名，在 `~/Library/Application Support/Revlimiter/claude-usage/` 儲存格式版本、取樣時間和 `rate_limits`。Revlimiter 讀取這些檔案並更新 `active`。Claude 用量功能不讀取登入權杖，也不直接向 Anthropic 發出請求。
 
 解除安裝前請先關閉開關。手動清理時，比對備份與現有設定，只還原原本的 `statusLine`（原本沒有就移除）。確認沒有指令引用腳本後，刪除腳本、還原檔與用量資料夾。備份可在不再需要時刪除。標記超過 24 小時沒更新，腳本就會停止記錄。
 
@@ -141,7 +141,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 - `~/.codex/auth.json`。
 - `~/.codex/sessions/` 工作紀錄（僅作備援）。
-- 開啟「顯示 Claude 用量」時：`~/.claude/settings.json` 與 `~/Library/Application Support/Revlimiter/claude-usage/`。狀態列腳本只查詢對話紀錄檔的修改時間，不讀取內容。
+- 開啟「顯示 Claude 用量」時：`~/.claude/settings.json` 與 `~/Library/Application Support/Revlimiter/claude-usage/`。讀到有效取樣時，Revlimiter 也會從本機 Claude CLI 的 JSON 輸出讀取登入狀態與方案類型。狀態列腳本只查詢對話紀錄檔的修改時間，不讀取內容。
 - 僅在開啟洞察時：`~/.claude/projects/`（Claude Code 工作紀錄）、`~/.codex/sessions/`（Codex 工作紀錄）與 `~/.gemini/antigravity-cli/`（Antigravity 歷史）。只會從中讀取時間戳記、token 數量、模型名稱、工具名稱與結果、專案資料夾、app 版本與壓縮標記；對話內容不會被保留或記錄。所有計算都在這台 Mac 上完成，只存在記憶體中，不會上傳，也不會寫入磁碟。
 - Gemini 用量來自官方 `agy` 的標準輸出。Revlimiter 不讀取它的登入檔。
 
