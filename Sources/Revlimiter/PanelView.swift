@@ -86,7 +86,7 @@ struct PanelProvidersView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            let providers = ProviderID.allCases.filter { $0 != .claude || states[$0] != nil }
+            let providers = ProviderID.allCases.filter { $0 != .claude || states[$0] != nil || claudeNotice != nil }
             ForEach(providers, id: \.self) { id in
                 if id != providers.first {
                     Divider()

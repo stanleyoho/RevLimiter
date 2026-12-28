@@ -60,7 +60,7 @@ enum PanelSnapshot {
             }
             return ProviderState(snapshot: localized, lastSuccess: localized.fetchedAt)
         }
-        if environment["REVLIMITER_WAITING"] == "1" || (notice(localization) != nil && states[.claude] == nil) { states[.claude] = ProviderState(lastError: .notSetUp) }
+        if environment["REVLIMITER_WAITING"] == "1" { states[.claude] = ProviderState(lastError: .notSetUp) }
         for (name, scheme) in [("panel-light.png", ColorScheme.light), ("panel-dark.png", .dark)] {
             let view = PanelProvidersView(states: states, now: now, warn: 80, critical: 95, claudeNotice: notice(localization))
                 .padding(12)
