@@ -10,7 +10,7 @@ public struct ClaudeProvider: UsageProvider {
     public init(directory: URL) {
         let usage = SnapshotFile.defaultURL.deletingLastPathComponent().appendingPathComponent("claude-usage")
         let environment = ProcessInfo.processInfo.environment
-        let plan = ClaudePlan(home: FileManager.default.homeDirectoryForCurrentUser, path: environment["PATH"] ?? "")
+        let plan = ClaudePlan(home: FileManager.default.homeDirectoryForCurrentUser, path: (environment["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin")
         self.init(directory: directory, plan: directory.path == usage.path ? plan : nil)
     }
 

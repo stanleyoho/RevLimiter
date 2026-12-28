@@ -141,7 +141,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
-- Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. The status line script checks the transcript modification time without reading the contents.
+- Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. For valid samples, Revlimiter reads login status and subscription type from the local Claude CLI’s JSON output. The status line script checks the transcript modification time without reading the contents.
 - Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
 - Gemini usage comes from the official `agy` command’s standard output. Revlimiter does not read its sign-in files.
 

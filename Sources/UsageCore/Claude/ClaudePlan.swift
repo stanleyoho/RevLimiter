@@ -3,13 +3,15 @@ import Foundation
 
 struct ClaudePlan: Sendable {
     private static let gate = DispatchSemaphore(value: 1)
-    let candidates: [String]
+    private let candidates: [String]
+    private let path: String
     var timeout: Duration = .seconds(2)
 
     init(home: URL, path: String) {
+        self.path = path
         candidates = [home.appendingPathComponent(".local/bin/claude").path]
             + path.split(separator: ":").filter { $0.hasPrefix("/") }.map { $0 + "/claude" }
-            + ["/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+
     }
 
     private struct Status: Decodable {
@@ -22,7 +24,11 @@ struct ClaudePlan: Sendable {
     func badge() async -> String? {
         guard Self.acquire() else { return nil }
         defer { Self.gate.signal() }
-        guard let executable = candidates.first(where: FileManager.default.isExecutableFile) else { return nil }
+        guard let executable = candidates.first(where: { path in
+            var directory: ObjCBool = false
+            let fm = FileManager.default
+            return fm.fileExists(atPath: path, isDirectory: &directory) && !directory.boolValue && fm.isExecutableFile(atPath: path)
+        }) else { return nil }
         let output = Pipe()
         defer { output.fileHandleForReading.closeFile() }
         let fd = output.fileHandleForReading.fileDescriptor
@@ -43,13 +49,25 @@ struct ClaudePlan: Sendable {
         defer { args.forEach { free($0) } }
         var pid: pid_t = 0
         guard args.dropLast().allSatisfy({ $0 != nil }) else { return nil }
-        let rc = posix_spawn(&pid, executable, &actions, &attributes, args, environ)
+        var environment = ProcessInfo.processInfo.environment
+        let bin = URL(fileURLWithPath: executable).deletingLastPathComponent().path
+        environment["PATH"] = [bin, path, "/usr/bin", "/bin"].filter { !$0.isEmpty }.joined(separator: ":")
+        let env = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        defer { env.forEach { free($0) } }
+        guard env.dropLast().allSatisfy({ $0 != nil }) else { return nil }
+        let rc = posix_spawn(&pid, executable, &actions, &attributes, args, env)
         guard rc == 0, pid > 1 else { return nil }
         output.fileHandleForWriting.closeFile()
         var status: Int32 = 0
-        var reaped = false
+        var info = siginfo_t()
+        func inspectChild() -> Bool {
+            while waitid(P_PID, id_t(pid), &info, WEXITED | WNOWAIT | WNOHANG) != 0 {
+                if errno != EINTR { return false }
+            }
+            return true
+        }
         defer {
-            if !reaped {
+            if inspectChild() {
                 kill(-pid, SIGKILL)
                 while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
             }
@@ -64,9 +82,8 @@ struct ClaudePlan: Sendable {
                 guard data.count <= 65536 else { return nil }
                 continue
             }
-            if count == 0 && waitpid(pid, &status, WNOHANG) == pid {
-                reaped = true
-                guard status == 0,
+            if count == 0 && inspectChild() && info.si_pid == pid {
+                guard info.si_code == CLD_EXITED, info.si_status == 0,
                       let status = try? JSONDecoder().decode(Status.self, from: data),
                       status.loggedIn else { return nil }
                 return ["max": "Max", "pro": "Pro", "team": "Team", "enterprise": "Enterprise"][status.subscriptionType]
