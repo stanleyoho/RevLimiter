@@ -126,7 +126,9 @@ public struct ClaudeProvider: UsageProvider {
             limits.append(UsageLimit(id: key, label: label, group: group, percentUsed: winner.used_percentage,
                                      resetsAt: Date(timeIntervalSince1970: end), windowSeconds: duration))
         }
-        append(five, key: "five_hour", label: String(localized: "5-hour"), group: .session, duration: 18000)
+        if let lastFive = five.map(\.time).max(), latest - lastFive <= 1800 {
+            append(five, key: "five_hour", label: String(localized: "5-hour"), group: .session, duration: 18000)
+        }
         append(week, key: "seven_day", label: String(localized: "Weekly"), group: .weekly, duration: 604800)
         return ProviderSnapshot(provider: id, planBadge: await plan?.badge(), limits: limits, fetchedAt: Date(timeIntervalSince1970: latest), note: nil)
     }
