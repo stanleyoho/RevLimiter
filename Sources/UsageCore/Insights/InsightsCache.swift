@@ -12,7 +12,7 @@ public final class InsightsCache: Sendable {
     public init() {}
 
     func events(for file: InsightsDirectoryEntry, source: InsightsSource,
-                parse: () throws -> [InsightEvent], isCancelled: @Sendable () -> Bool) throws -> [InsightEvent] {
+                parse: () throws -> [InsightEvent], isCancelled: @Sendable () -> Bool) throws -> PackedEvents {
         let hit = records.withLock { storage -> PackedEvents? in
             if let stamp = file.stamp, let record = storage[source]?[file.url], record.stamp == stamp {
                 return record.events
@@ -20,11 +20,11 @@ public final class InsightsCache: Sendable {
             storage[source]?.removeValue(forKey: file.url)
             return nil
         }
-        if let hit { return hit.unpack() }
-        guard !isCancelled() else { return [] }
-        let events = try parse()
+        if let hit { return hit }
+        guard !isCancelled() else { return PackedEvents([]) }
+        let events = PackedEvents(try parse())
         if let stamp = file.stamp, !isCancelled() {
-            let record = Record(stamp: stamp, events: PackedEvents(events))
+            let record = Record(stamp: stamp, events: events)
             records.withLock {
                 if !isCancelled() { $0[source, default: [:]][file.url] = record }
             }
@@ -80,14 +80,46 @@ struct PackedEvents: Sendable {
         strings = table
     }
 
-    func unpack() -> [InsightEvent] {
-        var start = 0
-        return rows.map { row in
-            defer { start = row.keyEnd }
-            let key = row.hasKey ? String(decoding: keys[start..<row.keyEnd], as: UTF8.self) : nil
-            return InsightEvent(kind: row.kind, timestamp: row.timestamp, usage: row.usage,
-                                model: strings[row.model], project: strings[row.project], version: strings[row.version],
-                                dedupeKey: key, requestOutput: row.requestOutput, reasoningReported: row.reasoningReported)
+    var count: Int { rows.count }
+
+    struct Fingerprint: Hashable {
+        let first: Int
+        let second: Int
+
+        init(_ bytes: UnsafeRawBufferPointer) {
+            func hash(_ seed: Int) -> Int {
+                var hasher = Hasher()
+                hasher.combine(seed)
+                hasher.combine(bytes: bytes)
+                return hasher.finalize()
+            }
+            first = hash(0)
+            second = hash(1)
+        }
+    }
+
+    func append(to events: inout [InsightEvent], accepting: ((Fingerprint) -> Bool)? = nil,
+                isCancelled: () -> Bool = { false }) -> Bool {
+        keys.withUnsafeBytes { bytes in
+            var start = 0
+            for (index, row) in rows.enumerated() {
+                if index.isMultiple(of: 256), isCancelled() { return false }
+                defer { start = row.keyEnd }
+                var key: String?
+                if row.hasKey {
+                    let slice = UnsafeRawBufferPointer(rebasing: bytes[start..<row.keyEnd])
+                    if let accepting {
+                        guard accepting(Fingerprint(slice)) else { continue }
+                    } else {
+                        key = String(decoding: slice, as: UTF8.self)
+                    }
+                }
+                events.append(InsightEvent(kind: row.kind, timestamp: row.timestamp, usage: row.usage,
+                                           model: strings[row.model], project: strings[row.project],
+                                           version: strings[row.version], dedupeKey: key,
+                                           requestOutput: row.requestOutput, reasoningReported: row.reasoningReported))
+            }
+            return true
         }
     }
 }

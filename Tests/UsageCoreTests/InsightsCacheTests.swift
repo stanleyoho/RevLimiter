@@ -108,7 +108,9 @@ struct InsightsCacheTests {
                           model: "model", project: "專案", version: "v1", dedupeKey: "鍵🔑", requestOutput: 7,
                           reasoningReported: true)]
         }
-        #expect(PackedEvents(events).unpack() == events)
+        var restored: [InsightEvent] = []
+        #expect(PackedEvents(events).append(to: &restored))
+        #expect(restored == events)
     }
 
     @Test func appendChangesStamp() throws {

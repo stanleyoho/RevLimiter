@@ -39,7 +39,7 @@ public struct InsightsScanner: Sendable {
         guard enabled, !isCancelled() else { return nil }
         let now = clock()
         var skipped = 0
-        var seen = Set<String>()
+        var seen = Set<PackedEvents.Fingerprint>()
         var reports: [InsightsSource: InsightsReport] = [:]
         var cancelled = false
 
@@ -54,7 +54,7 @@ public struct InsightsScanner: Sendable {
             try fileSystem.forEachLine(at: url) { line in
                 count += 1
                 if count % 256 == 0, isCancelled() { return false }
-                handle(line)
+                handle(InsightsLineReducer.reduce(line))
                 return true
             }
         }
@@ -72,7 +72,7 @@ public struct InsightsScanner: Sendable {
                     guard !isCancelled() else { return }
                     let file = files[index]
                     let parsed = try? autoreleasepool {
-                        guard let cache else { return try parse(file.url) }
+                        guard let cache else { return PackedEvents(try parse(file.url)) }
                         return try cache.events(for: file, source: source, parse: { try parse(file.url) },
                                                 isCancelled: isCancelled)
                     }
@@ -97,11 +97,13 @@ public struct InsightsScanner: Sendable {
             let batch = state.withLock { $0 }
             skipped += batch.failures
             var events: [InsightEvent] = []
+            events.reserveCapacity(batch.events.values.reduce(0) { $0 + $1.count })
             for index in files.indices {
                 if isCancelled() { cancelled = true; return }
-                for event in batch.events[index] ?? [] {
-                    if let key = event.dedupeKey, !seen.insert(key).inserted { continue }
-                    events.append(event)
+                guard let packed = batch.events[index] else { continue }
+                guard packed.append(to: &events, accepting: { seen.insert($0).inserted }, isCancelled: isCancelled) else {
+                    cancelled = true
+                    return
                 }
             }
             let report = InsightsAggregator(timeZone: timeZone).report(source: source, events: events, now: now)
@@ -185,6 +187,6 @@ public struct InsightsScanner: Sendable {
 private struct Batch: Sendable {
     var next = 0
     var failures = 0
-    var events: [Int: [InsightEvent]] = [:]
+    var events: [Int: PackedEvents] = [:]
     var last = ContinuousClock.now
 }
