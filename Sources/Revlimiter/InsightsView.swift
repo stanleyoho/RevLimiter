@@ -65,7 +65,7 @@ private struct InsightsContent: View {
             }
             .padding(14)
             Divider()
-            if let report = insights.result?.reports[insights.source] {
+            if let report = insights.reports[insights.source] {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         switch insights.tab {
@@ -82,6 +82,10 @@ private struct InsightsContent: View {
                 VStack(spacing: 10) {
                     ProgressView()
                     Text(L("Calculating…")).foregroundStyle(.secondary)
+                    if let progress = insights.progress, progress.source == insights.source, progress.total > 0 {
+                        Text(LF("%lld of %lld files", progress.completed, progress.total))
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

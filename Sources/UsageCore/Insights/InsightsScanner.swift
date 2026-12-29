@@ -1,3 +1,4 @@
+import os
 import Foundation
 
 public struct InsightsScanResult: Equatable, Sendable {
@@ -31,7 +32,10 @@ public struct InsightsScanner: Sendable {
     /// Returns nil, without calling the file system at all, while Insights is off.
     /// `isCancelled` is checked before every directory listing, every file and every 256 lines;
     /// once it is true the scan stops, touches no further file and returns nil.
-    public func scan(enabled: Bool, isCancelled: @Sendable () -> Bool = { false }) -> InsightsScanResult? {
+    public func scan(enabled: Bool, workers: Int = 1,
+                     onProgress: @Sendable (InsightsSource, Int, Int) -> Void = { _, _, _ in },
+                     onReport: (InsightsSource, InsightsReport) -> Void = { _, _ in },
+                     isCancelled: @Sendable () -> Bool = { false }) -> InsightsScanResult? {
         guard enabled, !isCancelled() else { return nil }
         let now = clock()
         var skipped = 0
@@ -45,33 +49,80 @@ public struct InsightsScanner: Sendable {
             do { return try fileSystem.listDirectory(url) } catch { failed = true; return nil }
         }
 
-        func readLines(_ url: URL, _ handle: (Data) -> Void) throws {
+        @Sendable func readLines(_ url: URL, _ handle: (Data) -> Void) throws {
             var count = 0
             try fileSystem.forEachLine(at: url) { line in
                 count += 1
-                if count % 256 == 0, isCancelled() { cancelled = true; return false }
+                if count % 256 == 0, isCancelled() { return false }
                 handle(line)
                 return true
             }
         }
 
-        func collect(_ source: InsightsSource, files: [URL], countFailures: Bool = true,
-                     parse: (URL, (InsightEvent) -> Void) throws -> Void) {
-            var events: [InsightEvent] = []
-            for file in files {
-                if cancelled || isCancelled() { cancelled = true; return }
-                do {
-                    try parse(file) { event in
-                        if let key = event.dedupeKey, !seen.insert(key).inserted { return }
-                        events.append(event)
+        func collect(_ source: InsightsSource, files: [URL],
+                     parse: @Sendable (URL) throws -> [InsightEvent]) {
+            let state = OSAllocatedUnfairLock(initialState: Batch())
+            if !files.isEmpty, !isCancelled() { onProgress(source, 0, files.count) }
+            @Sendable func run() {
+                while let index = state.withLock({ batch -> Int? in
+                    guard batch.next < files.count, !isCancelled() else { return nil }
+                    defer { batch.next += 1 }
+                    return batch.next
+                }) {
+                    guard !isCancelled() else { return }
+                    let parsed = autoreleasepool { try? parse(files[index]) }
+                    state.withLock { batch in
+                        guard !isCancelled() else { return }
+                        if let parsed { batch.events[index] = parsed }
+                        else { batch.failures += 1 }
+                        let count = batch.events.count + batch.failures
+                        let now = ContinuousClock.now
+                        if count == files.count || now - batch.last >= .milliseconds(200) {
+                            batch.last = now
+                            onProgress(source, count, files.count)
+                        }
                     }
-                } catch {
-                    if countFailures { skipped += 1 }
                 }
-                if cancelled { return }
             }
-            reports[source] = InsightsAggregator(timeZone: timeZone).report(source: source, events: events, now: now)
+            let width = min(workers, files.count)
+            if width > 1 { DispatchQueue.concurrentPerform(iterations: width) { _ in run() } }
+            else { run() }
+            guard !isCancelled() else { cancelled = true; return }
+            let batch = state.withLock { $0 }
+            skipped += batch.failures
+            var events: [InsightEvent] = []
+            for index in files.indices {
+                if isCancelled() { cancelled = true; return }
+                for event in batch.events[index] ?? [] {
+                    if let key = event.dedupeKey, !seen.insert(key).inserted { continue }
+                    events.append(event)
+                }
+            }
+            let report = InsightsAggregator(timeZone: timeZone).report(source: source, events: events, now: now)
+            guard !isCancelled() else { cancelled = true; return }
+            reports[source] = report
+            onReport(source, report)
+            cancelled = isCancelled()
         }
+
+        // Only a regular `history.jsonl` is read (no link, no other file type). A missing one just means
+        // Antigravity was never used.
+        var geminiFiles: [URL] = []
+        var geminiListFailed = false
+        let geminiDir = geminiHistory.deletingLastPathComponent()
+        if let entries = list(geminiDir, failed: &geminiListFailed) {
+            geminiFiles = entries.filter { isReadableFile($0) && $0.url.lastPathComponent == geminiHistory.lastPathComponent }.map(\.url)
+        }
+        if cancelled { return nil }
+        collect(.gemini, files: geminiFiles) { url in
+            // Held back until the whole file is read: a file that fails half-way contributes nothing.
+            var pendingEvents: [InsightEvent] = []
+            try readLines(url) { line in
+                if let event = GeminiInsightsParser.parse(line: line) { pendingEvents.append(event) }
+            }
+            return pendingEvents
+        }
+        if cancelled { return nil }
 
         // `~/.claude/projects/*/*.jsonl`
         var claudeFiles: [URL] = []
@@ -85,11 +136,10 @@ public struct InsightsScanner: Sendable {
             }
         }
         if cancelled { return nil }
-        collect(.claude, files: claudeFiles.sorted { $0.path < $1.path }) { url, emit in
+        collect(.claude, files: claudeFiles.sorted { $0.path < $1.path }) { url in
             var parser = ClaudeInsightsParser()
             try readLines(url) { parser.consume($0) }
-            if cancelled { return }
-            parser.finish().forEach(emit)
+            return parser.finish()
         }
         if cancelled { return nil }
 
@@ -111,37 +161,24 @@ public struct InsightsScanner: Sendable {
                 }
             }
         }
-        collect(.codex, files: codexFiles.sorted { $0.path < $1.path }) { url, emit in
+        collect(.codex, files: codexFiles.sorted { $0.path < $1.path }) { url in
             var parser = CodexInsightsParser()
             try readLines(url) { parser.consume($0) }
-            if cancelled { return }
-            parser.finish().forEach(emit)
+            return parser.finish()
         }
         if cancelled { return nil }
 
-        // Only a regular `history.jsonl` is read (no link, no other file type). A missing one just means
-        // Antigravity was never used.
-        var geminiFiles: [URL] = []
-        var geminiListFailed = false
-        let geminiDir = geminiHistory.deletingLastPathComponent()
-        if let entries = list(geminiDir, failed: &geminiListFailed) {
-            geminiFiles = entries.filter { isReadableFile($0) && $0.url.lastPathComponent == geminiHistory.lastPathComponent }.map(\.url)
-        }
-        if cancelled { return nil }
-        collect(.gemini, files: geminiFiles) { url, emit in
-            // Held back until the whole file is read: a file that fails half-way contributes nothing.
-            var pendingEvents: [InsightEvent] = []
-            try readLines(url) { line in
-                if let event = GeminiInsightsParser.parse(line: line) { pendingEvents.append(event) }
-            }
-            if cancelled { return }
-            pendingEvents.forEach(emit)
-        }
-        if cancelled { return nil }
         return InsightsScanResult(reports: reports, generatedAt: now, skippedFiles: skipped)
     }
 
     private func isReadableFile(_ entry: InsightsDirectoryEntry) -> Bool {
         !entry.isDirectory && !entry.isSymbolicLink && entry.isRegularFile
     }
+}
+
+private struct Batch: Sendable {
+    var next = 0
+    var failures = 0
+    var events: [Int: [InsightEvent]] = [:]
+    var last = ContinuousClock.now
 }
