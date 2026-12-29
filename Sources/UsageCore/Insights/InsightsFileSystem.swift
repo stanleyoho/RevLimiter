@@ -1,5 +1,14 @@
 import Foundation
 
+public struct InsightsFileStamp: Equatable, Sendable {
+    let inode: UInt64
+    let size: Int64
+    let modifiedSeconds: Int
+    let modifiedNanoseconds: Int
+    let changedSeconds: Int
+    let changedNanoseconds: Int
+}
+
 public struct InsightsDirectoryEntry: Equatable, Sendable {
     public var url: URL
     public var isDirectory: Bool
@@ -7,7 +16,10 @@ public struct InsightsDirectoryEntry: Equatable, Sendable {
     public var isSymbolicLink: Bool
     /// Only regular files are ever read: no links, sockets or pipes.
     public var isRegularFile: Bool
-    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false, isRegularFile: Bool = true) {
+    public var stamp: InsightsFileStamp?
+    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false, isRegularFile: Bool = true,
+                stamp: InsightsFileStamp? = nil) {
+        self.stamp = stamp
         self.url = url; self.isDirectory = isDirectory; self.isSymbolicLink = isSymbolicLink
         self.isRegularFile = isRegularFile
     }
@@ -27,14 +39,22 @@ public struct LocalInsightsFileSystem: InsightsFileSystem {
     public init(chunkSize: Int = 128 * 1024) { self.chunkSize = max(chunkSize, 1) }
 
     public func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry] {
-        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey]
         let urls = try FileManager.default.contentsOfDirectory(
-            at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
-        return urls.map {
-            let values = try? $0.resourceValues(forKeys: Set(keys))
-            return InsightsDirectoryEntry(url: $0, isDirectory: values?.isDirectory ?? false,
-                                          isSymbolicLink: values?.isSymbolicLink ?? false,
-                                          isRegularFile: values?.isRegularFile ?? false)
+            at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        return urls.map { child in
+            var info = stat()
+            guard lstat(child.path, &info) == 0 else {
+                return InsightsDirectoryEntry(url: child, isDirectory: false, isRegularFile: false)
+            }
+            let type = info.st_mode & S_IFMT
+            let stamp = InsightsFileStamp(inode: info.st_ino, size: info.st_size,
+                                          modifiedSeconds: info.st_mtimespec.tv_sec,
+                                          modifiedNanoseconds: info.st_mtimespec.tv_nsec,
+                                          changedSeconds: info.st_ctimespec.tv_sec,
+                                          changedNanoseconds: info.st_ctimespec.tv_nsec)
+            return InsightsDirectoryEntry(url: child, isDirectory: type == S_IFDIR,
+                                          isSymbolicLink: type == S_IFLNK, isRegularFile: type == S_IFREG,
+                                          stamp: stamp)
         }
     }
 
