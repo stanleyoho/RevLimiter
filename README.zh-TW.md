@@ -139,6 +139,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 
 **讀取的內容：**
 
+- 僅在按下「回報問題⋯」時讀取 `~/Library/Logs/DiagnosticReports/` 裡的 Revlimiter 當機報告。
 - `~/.codex/auth.json`。
 - `~/.codex/sessions/` 工作紀錄（僅作備援）。
 - 開啟「顯示 Claude 用量」時：`~/.claude/settings.json` 與 `~/Library/Application Support/Revlimiter/claude-usage/`。讀到有效取樣時，Revlimiter 也會從本機 Claude CLI 的 JSON 輸出讀取登入狀態與方案類型。狀態列腳本只查詢對話紀錄檔的修改時間，不讀取內容。
@@ -184,6 +185,10 @@ defaults delete io.github.stanleyoho.revlimiter
 ```
 
 ## 常見問題
+
+**如何回報問題？**
+
+在設定按「回報問題⋯」即可預覽並拷貝報告。「在 GitHub 開啟」會將內容填入公開 issue，送出前可修改。
 
 **支援哪些 AI 工具？**
 支援 Claude Code（需訂閱方案，並在設定開啟「顯示 Claude 用量」）、Codex CLI（以 ChatGPT 帳號登入）與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。

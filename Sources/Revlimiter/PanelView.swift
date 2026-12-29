@@ -19,11 +19,16 @@ struct PanelView: View {
     let model: AppModel
     @State private var showSettings = false
 
+    @State private var showReport = false
+
     var body: some View {
+        let height = (NSScreen.screens.map(\.visibleFrame.height).min() ?? 800) - 60
         Group {
-            if showSettings {
+            if showReport {
+                ReportView(model: model, maxHeight: height) { showReport = false }
+            } else if showSettings {
                 SettingsView(settings: model.settings, runningVersion: model.runningVersion,
-                             maxHeight: (NSScreen.screens.map(\.visibleFrame.height).min() ?? 800) - 60) { showSettings = false }
+                             maxHeight: height, report: { showReport = true }) { showSettings = false }
             } else {
                 // Per-second ticks run only while the panel is on screen.
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -32,6 +37,7 @@ struct PanelView: View {
             }
         }
         .frame(width: 340)
+        .onDisappear { showReport = false }
     }
 
     private func content(now: Date) -> some View {

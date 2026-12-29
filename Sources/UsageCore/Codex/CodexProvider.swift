@@ -70,8 +70,10 @@ public final class CodexProvider: UsageProvider, @unchecked Sendable {
         let note = failure == .authExpired
             ? String(localized: "Signed out: open codex once to fix. Showing data from the codex log (\(time))")
             : String(localized: "from codex log (\(time))")
-        return ProviderSnapshot(provider: .codex, planBadge: nil, limits: logged.limits,
-                                fetchedAt: logged.loggedAt, note: note)
+        var snapshot = ProviderSnapshot(provider: .codex, planBadge: nil, limits: logged.limits,
+                                        fetchedAt: logged.loggedAt, note: note)
+        snapshot.fallbackError = failure
+        return snapshot
     }
 
     /// Re-read every time: codex may have refreshed the token since the last poll.

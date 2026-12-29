@@ -10,6 +10,8 @@ public final class UsageStore {
     /// Called after every scheduled attempt (success or failure) so callers can persist `nextAttemptAt`.
     @ObservationIgnored public var onScheduleNext: ((ProviderID) -> Void)?
 
+    public private(set) var recentErrors: [ReportError] = []
+
     public init() {}
 
     public func remove(_ provider: ProviderID) { states.removeValue(forKey: provider) }
@@ -17,6 +19,19 @@ public final class UsageStore {
     public func bumpDisplay() { displayTick += 1 }
 
     public func record(_ id: ProviderID, _ result: Result<ProviderSnapshot, ProviderError>, at: Date) {
+        let error: ProviderError? = switch result {
+        case .success(let snapshot): snapshot.fallbackError
+        case .failure(let failure): failure
+        }
+        if let error, let entry = ReportError(id, error, at) {
+            var updated = entry
+            if let index = recentErrors.firstIndex(where: { $0.provider == id && $0.code == entry.code }) {
+                updated.count += recentErrors.remove(at: index).count
+            }
+            recentErrors.insert(updated, at: 0)
+            recentErrors.sort { $0.date > $1.date }
+            if recentErrors.count > 50 { recentErrors.removeLast() }
+        }
         var state = states[id] ?? ProviderState()
         state.apply(result, at: at)
         states[id] = state

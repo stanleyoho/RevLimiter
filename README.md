@@ -139,6 +139,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 
 **What it reads:**
 
+- Only when you click **Report a problem…**: Revlimiter crash reports in `~/Library/Logs/DiagnosticReports/`.
 - `~/.codex/auth.json`.
 - `~/.codex/sessions/` logs (fallback only).
 - Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. For valid samples, Revlimiter reads login status and subscription type from the local Claude CLI’s JSON output. The status line script checks the transcript modification time without reading the contents.
@@ -184,6 +185,10 @@ defaults delete io.github.stanleyoho.revlimiter
 ```
 
 ## FAQ
+
+**How do I report a problem?**
+
+In Settings, click **Report a problem…** to review and copy the report. **Open on GitHub** fills in a public issue. Edit the contents before submitting.
 
 **Which AI tools are supported?**
 Supported tools are Claude Code (subscription required, enable **Show Claude usage** in Settings), Codex CLI with a ChatGPT account and Antigravity CLI 1.5.22 or later for Gemini. Gemini CLI is unsupported.
