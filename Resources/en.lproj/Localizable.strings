@@ -130,3 +130,6 @@
 "Could not restore Claude settings. Check file permissions." = "Could not restore Claude settings. Check file permissions.";
 "https://github.com/stanleyoho/revlimiter#claude-code" = "https://github.com/stanleyoho/revlimiter#claude-code";
 "After fixing the issue, turn Show Claude usage on and then off again to restore your settings." = "After fixing the issue, turn Show Claude usage on and then off again to restore your settings.";
+"Monthly" = "Monthly";
+"Run grok login in Terminal" = "Run grok login in Terminal";
+"Grok isn't reporting plan usage for this account" = "Grok isn't reporting plan usage for this account";

@@ -48,7 +48,7 @@ struct PanelView: View {
                 }
             }
             PanelProvidersView(states: states, now: now, warn: model.settings.warnThreshold,
-                               critical: model.settings.criticalThreshold, claudeNotice: model.settings.claudeNotice)
+                               critical: model.settings.criticalThreshold, claudeNotice: model.settings.claudeNotice, grokAvailable: model.settings.grokAvailable)
             HStack {
                 Text(latest.map { String(localized: "Updated \(Self.timeFormat.string(from: $0))") } ?? String(localized: "Not updated yet"))
                     .font(.caption).foregroundStyle(.secondary)
@@ -83,10 +83,11 @@ struct PanelProvidersView: View {
     let warn: Double
     let critical: Double
     let claudeNotice: String?
+    var grokAvailable = false
 
     var body: some View {
         VStack(spacing: 0) {
-            let providers = ProviderID.allCases.filter { $0 != .claude || states[$0] != nil || claudeNotice != nil }
+            let providers = ProviderID.allCases.filter { ($0 != .claude || states[$0] != nil || claudeNotice != nil) && ($0 != .grok || grokAvailable) }
             ForEach(providers, id: \.self) { id in
                 if id != providers.first {
                     Divider()

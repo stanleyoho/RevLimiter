@@ -161,7 +161,7 @@ struct ClaudeTests {
         await #expect(throws: ProviderError.notSetUp) { try await box.provider.fetch(now: box.now) }
         #expect(!FileManager.default.fileExists(atPath: box.usage.path))
         #expect(store.states[.claude] == nil)
-        let hidden = DisplayModel.hiddenProviders([.codex, .antigravity], claudeEnabled: false)
+        let hidden = DisplayModel.hiddenProviders([.codex, .antigravity], claudeEnabled: false, grokAvailable: false)
         #expect(DisplayModel.allHidden(hidden))
         #expect(DisplayModel.showsGlyph(showUsage: true, hidden: hidden))
     }

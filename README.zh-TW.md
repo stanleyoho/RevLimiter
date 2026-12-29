@@ -4,7 +4,7 @@
 
 <h1 align="center">Revlimiter</h1>
 
-<p align="center">逼近紅線前先知道：把 Claude Code、Codex 與透過 Antigravity 取得的 Gemini 用量上限放進 macOS 選單列。</p>
+<p align="center">逼近紅線前先知道：把 Claude Code、Codex、Grok 與透過 Antigravity 取得的 Gemini 用量上限放進 macOS 選單列。</p>
 
 <p align="center"><a href="README.md">English</a> | 繁體中文</p>
 
@@ -22,7 +22,7 @@
 
 ## 功能
 
-- 一眼看到 Claude Code（選用）、Codex 與 Gemini（Antigravity）的用量上限：各項已用多少、何時重置。
+- 一眼看到 Claude Code（選用）、Codex、Grok 與 Gemini（Antigravity）的用量上限：各項已用多少、何時重置。
 - 選單列項目為每個服務顯示一個彩色圓點，後面接著該服務的 5 小時與每週百分比（例如 `6/45`）；點一下開啟詳細面板。
 - 懸浮數字條可拖到螢幕任何位置；點一下開啟或關閉同一個面板。
 - 用量跨過警告或危險門檻時發出通知（兩個門檻都可調整）。
@@ -38,6 +38,7 @@
 | Claude Code | 5 小時與每週用量、重置時間 | 訂閱方案，並開啟「顯示 Claude 用量」 |
 | Codex | Codex 用量上限、方案標籤 | Codex CLI 已用 ChatGPT 帳號登入（`~/.codex/auth.json`）。若登入已過期，會退而使用 Codex 工作紀錄（`~/.codex/sessions/`）裡最近一次的數字。 |
 | Gemini（透過 Antigravity） | 5 小時與每週用量、重置時間 | 已登入的 Antigravity CLI（agy）1.5.22 以上 |
+| Grok | 方案、每週用量與重置時間 | 已登入的官方 Grok CLI |
 
 Codex 尚未設定時會顯示「這台 Mac 尚未設定」。Gemini 卡片會提示你安裝、登入或更新 agy。
 
@@ -118,6 +119,8 @@ Revlimiter 沒有 Dock 圖示，出現在兩個地方：
 
 請登入 Codex CLI。要查看 Gemini，請用官方腳本 `curl -fsSL https://antigravity.google/cli/install.sh | bash` 或 `brew install --cask antigravity-cli` 安裝，再執行 `agy` 登入。Revlimiter 每 5 分鐘執行一次 `agy usage --json`，不用開啟 Antigravity App。
 
+安裝官方 Grok CLI，執行 `grok login` 登入。未安裝時不顯示 Grok。Revlimiter 每 5 分鐘執行一次官方 CLI。用量查詢沒有官方文件，CLI 改版可能失效。
+
 ### Claude Code
 
 在設定打開「顯示 Claude 用量」，再用一次 Claude Code。Revlimiter 每 30 秒檢查本機檔案，只有使用 Claude Code 時才會更新用量。狀態列沒有提供 Fable 每週額度或方案名稱。讀到有效用量時，Revlimiter 執行本機 Claude CLI（`claude auth status --json`），只取登入狀態與方案類型。標籤顯示目前 CLI 帳號的方案。歷史取樣沒有帳號識別資訊，可能包含其他帳號的用量。登出、CLI 無法使用、執行失敗、逾時或無法辨識方案時，卡片仍顯示用量，並隱藏方案標籤。每個時段各自取最新取樣往前 30 分鐘內的最高用量。持續取樣時，期中調降最多約 30 分鐘後會反映。
@@ -144,6 +147,7 @@ Revlimiter 沒有伺服器、沒有帳號、沒有遙測。原始碼公開，可
 - 開啟「顯示 Claude 用量」時：`~/.claude/settings.json` 與 `~/Library/Application Support/Revlimiter/claude-usage/`。讀到有效取樣時，Revlimiter 也會從本機 Claude CLI 的 JSON 輸出讀取登入狀態與方案類型。狀態列腳本只查詢對話紀錄檔的修改時間，不讀取內容。
 - 僅在開啟洞察時：`~/.claude/projects/`（Claude Code 工作紀錄）、`~/.codex/sessions/`（Codex 工作紀錄）與 `~/.gemini/antigravity-cli/`（Antigravity 歷史）。只會從中讀取時間戳記、token 數量、模型名稱、工具名稱與結果、專案資料夾、app 版本與壓縮標記；對話內容不會被保留或記錄。所有計算都在這台 Mac 上完成，只存在記憶體中，不會上傳，也不會寫入磁碟。
 - Gemini 用量來自官方 `agy` 的標準輸出。Revlimiter 不讀取它的登入檔。
+- Revlimiter 從官方 Grok CLI 的標準輸出取得用量，不讀取登入檔。CLI 自行連線到 xAI，並在 `~/.grok` 寫入檔案（含紀錄檔）。
 
 **寫入的內容：**
 
@@ -186,7 +190,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## 常見問題
 
 **支援哪些 AI 工具？**
-支援 Claude Code（需訂閱方案，並在設定開啟「顯示 Claude 用量」）、Codex CLI（以 ChatGPT 帳號登入）與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。
+支援 Claude Code（需訂閱方案，並在設定開啟「顯示 Claude 用量」）、Codex CLI（以 ChatGPT 帳號登入）、Grok CLI 與 Gemini（透過 Antigravity CLI 1.5.22 以上）。不支援 Gemini CLI。
 
 **介面語言是怎麼決定的？**
 Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英文或繁體中文（zh-Hant、zh-TW、zh-HK 都算繁體中文）；兩者都不在清單上時用英文。若只想改 Revlimiter，請到**系統設定 → 一般 → 語言與地區 → App**，加入 Revlimiter 並選擇語言，然後重新開啟 app。切換語言後，上次儲存的資料中的標籤可能會維持舊語言，直到下一次更新。
@@ -198,7 +202,7 @@ Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英�
 可以。app 是 universal（Apple 晶片與 Intel），需要 macOS 14 以上。
 
 **某個服務沒有資料。**
-請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。Claude Code 請參考[狀態列排查說明](#claude-code)。
+請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。Claude Code 請參考[狀態列排查說明](#claude-code)。若看不到 Grok，請確認已安裝官方 CLI，執行 `grok login` 後等候最多 5 分鐘。
 
 **在哪裡可以查看 Claude Code 用量上限？**
 請在 Claude Code 裡執行 `/usage` 查看用量上限。想在選單列查看，請開啟[顯示 Claude 用量](#claude-code)。開啟洞察後，仍可從本機紀錄查看 Claude Code 的使用歷史。
@@ -231,9 +235,9 @@ scripts/make-icon.sh
 
 ## 非官方聲明
 
-Revlimiter is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, or Google. Claude, Claude Code, ChatGPT, Codex, Gemini and Antigravity are trademarks of their respective owners; their names and logos are used only to identify the services Revlimiter reads.
+Revlimiter is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, Google, or xAI. Claude, Claude Code, ChatGPT, Codex, Gemini, Grok and Antigravity are trademarks of their respective owners; their names and logos are used only to identify the services Revlimiter reads.
 
-（中文說明：Revlimiter 是獨立專案，與 Anthropic、OpenAI、Google 沒有隸屬、背書或贊助關係。上述名稱與標誌為各自擁有者的商標，僅用來標示 Revlimiter 所讀取的服務。）
+（中文說明：Revlimiter 是獨立專案，與 Anthropic、OpenAI、Google、xAI 沒有隸屬、背書或贊助關係。上述名稱與標誌為各自擁有者的商標，僅用來標示 Revlimiter 所讀取的服務。）
 
 ## 授權
 

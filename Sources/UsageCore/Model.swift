@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ProviderID: String, CaseIterable, Sendable, Codable {
-    case claude, codex, antigravity
+    case claude, codex, antigravity, grok
 
     public var displayName: String {
         displayName(bundle: .main, locale: .current)
@@ -11,6 +11,7 @@ public enum ProviderID: String, CaseIterable, Sendable, Codable {
         switch self {
         case .claude: "Claude"
         case .codex: "Codex"
+        case .grok: "Grok"
         case .antigravity: String(localized: "Gemini (Antigravity)", bundle: bundle, locale: locale)
         }
     }
@@ -42,7 +43,7 @@ public struct UsageLimit: Equatable, Sendable, Codable {
 
 public struct ProviderSnapshot: Equatable, Sendable, Codable {
     static func staleAfter(for provider: ProviderID) -> TimeInterval {
-        provider == .claude ? 1800 : provider == .antigravity ? 660 : 120
+        provider == .claude ? 1800 : [.antigravity, .grok].contains(provider) ? 660 : 120
     }
 
     public var provider: ProviderID
@@ -63,6 +64,7 @@ public struct ProviderSnapshot: Equatable, Sendable, Codable {
 
 public enum ProviderError: Error, Equatable, Sendable {
     case authExpired
+    case noPlanUsage
     case formatChanged(String)
     case outdatedTool
     case notSetUp
@@ -116,7 +118,12 @@ public struct ProviderState: Equatable, Sendable {
         case .failure(let error):
             if snapshot?.provider == .claude { snapshot?.planBadge = nil }
             lastError = error
-            consecutiveFailures += 1
+            if snapshot?.provider == .grok && (error == .notSetUp || error == .noPlanUsage) {
+                snapshot = nil
+                lastSuccess = nil
+                isRestored = false
+            }
+            consecutiveFailures = error == .noPlanUsage ? 0 : consecutiveFailures + 1
         }
     }
 

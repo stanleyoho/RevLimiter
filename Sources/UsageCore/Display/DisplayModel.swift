@@ -34,8 +34,13 @@ public enum DisplayModel {
                                      nextAttemptAt: Date?, now: Date) -> String {
         if provider == .claude, error == .notSetUp { return String(localized: "Use Claude Code once to see usage") }
         return switch error {
+        case .noPlanUsage:
+            String(localized: "Grok isn't reporting plan usage for this account")
         case .authExpired:
-            provider == .antigravity ? String(localized: "Run agy in Terminal and sign in") : String(localized: "Signed out: open codex once to fix")
+            if provider == .grok { String(localized: "Run grok login in Terminal") }
+            else {
+                provider == .antigravity ? String(localized: "Run agy in Terminal and sign in") : String(localized: "Signed out: open codex once to fix")
+            }
         case .notSetUp:
             provider == .antigravity ? String(localized: "Install the Antigravity CLI (agy) to read usage") : String(localized: "Not set up on this Mac")
         case .outdatedTool:
@@ -96,8 +101,11 @@ public enum DisplayModel {
         }
     }
 
-    public static func hiddenProviders(_ hidden: Set<ProviderID>, claudeEnabled: Bool) -> Set<ProviderID> {
-        claudeEnabled ? hidden : hidden.union([.claude])
+    public static func hiddenProviders(_ hidden: Set<ProviderID>, claudeEnabled: Bool, grokAvailable: Bool) -> Set<ProviderID> {
+        var result = hidden
+        if !claudeEnabled { result.insert(.claude) }
+        if !grokAvailable { result.insert(.grok) }
+        return result
     }
 
     /// The menu bar shows the RL glyph instead of usage when usage is off or every provider is hidden.

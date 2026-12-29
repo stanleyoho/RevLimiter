@@ -74,7 +74,7 @@ struct MenuBarLabel: View {
     /// Brand icons loaded once from the app bundle, keyed by ProviderID rawValue.
     private nonisolated static let icons: [String: CGImage] = {
         var result: [String: CGImage] = [:]
-        for (id, file) in [(ProviderID.claude, "claude"), (.codex, "codex"), (.antigravity, "gemini")] {
+        for (id, file) in [(ProviderID.claude, "claude"), (.codex, "codex"), (.antigravity, "gemini"), (.grok, "grok")] {
             guard let url = Bundle.main.url(forResource: file, withExtension: "png"),
                   let src = CGImageSourceCreateWithURL(url as CFURL, nil),
                   let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { continue }
@@ -145,6 +145,7 @@ extension ProviderID {
         switch self {
         case .claude: Revlimiter.rgb(0xD97757)
         case .codex: Revlimiter.rgb(0x3FB98A)
+        case .grok: Revlimiter.rgb(0x4AA3DF)
         case .antigravity: Revlimiter.rgb(0x7B83EB)
         }
     }

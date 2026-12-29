@@ -56,13 +56,14 @@ enum PanelSnapshot {
             for index in localized.limits.indices {
                 let label = localized.limits[index].label
                 if label == "5-hour" { localized.limits[index].label = localization.string("5-hour") }
+                if label == "Monthly" { localized.limits[index].label = localization.string("Monthly") }
                 if label == "Weekly" { localized.limits[index].label = localization.string("Weekly") }
             }
             return ProviderState(snapshot: localized, lastSuccess: localized.fetchedAt)
         }
         if environment["REVLIMITER_WAITING"] == "1" { states[.claude] = ProviderState(lastError: .notSetUp) }
         for (name, scheme) in [("panel-light.png", ColorScheme.light), ("panel-dark.png", .dark)] {
-            let view = PanelProvidersView(states: states, now: now, warn: 80, critical: 95, claudeNotice: notice(localization))
+            let view = PanelProvidersView(states: states, now: now, warn: 80, critical: 95, claudeNotice: notice(localization), grokAvailable: states[.grok] != nil)
                 .padding(12)
                 .frame(width: 340)
                 .background(Color(nsColor: .windowBackgroundColor))

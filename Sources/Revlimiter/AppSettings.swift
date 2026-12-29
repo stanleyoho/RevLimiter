@@ -19,8 +19,10 @@ final class AppSettings {
     @ObservationIgnored var changeClaude: ((Bool) -> Void)?
     @ObservationIgnored var checkClaude: (() -> Void)?
 
+    var grokAvailable = false
+
     var hiddenProviders: Set<ProviderID> {
-        DisplayModel.hiddenProviders(hiddenChoices, claudeEnabled: claudeUsageEnabled)
+        DisplayModel.hiddenProviders(hiddenChoices, claudeEnabled: claudeUsageEnabled, grokAvailable: grokAvailable)
     }
 
     var warnThreshold: Double {

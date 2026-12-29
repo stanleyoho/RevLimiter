@@ -4,7 +4,7 @@
 
 <h1 align="center">Revlimiter</h1>
 
-<p align="center">Know when you're near the redline: Claude Code, Codex and Gemini (via Antigravity) usage limits in your macOS menu bar.</p>
+<p align="center">Know when you're near the redline: Claude Code, Codex, Grok and Gemini (via Antigravity) usage limits in your macOS menu bar.</p>
 
 <p align="center">English | <a href="README.zh-TW.md">繁體中文</a></p>
 
@@ -22,7 +22,7 @@
 
 ## Features
 
-- Shows your Claude Code (opt-in), Codex and Gemini (Antigravity) usage limits at a glance, with how much of each limit is used and when it resets.
+- Shows your Claude Code (opt-in), Codex, Grok and Gemini (Antigravity) usage limits at a glance, with how much of each limit is used and when it resets.
 - Menu bar item with a coloured dot per provider followed by its 5-hour and weekly percentages (for example `6/45`); click it for the detail panel.
 - Floating pill you can drag anywhere on screen; click it to open or close the same panel.
 - Notifications when a limit crosses your warning or critical threshold (both adjustable).
@@ -38,6 +38,7 @@
 | Claude Code | Five-hour and weekly usage and reset times | A subscription and **Show Claude usage** enabled |
 | Codex | Codex rate limits, plan badge | Codex CLI signed in with a ChatGPT account (`~/.codex/auth.json`). If the sign-in has expired, it falls back to the last numbers in the Codex session logs (`~/.codex/sessions/`). |
 | Gemini (via Antigravity) | Five-hour and weekly usage and reset times | Antigravity CLI (agy) 1.5.22 or later, signed in |
+| Grok | Plan, weekly usage and reset time | Official Grok CLI, signed in |
 
 Codex shows “Not set up on this Mac” when setup is missing. The Gemini card tells you when to install, sign in to or update agy.
 
@@ -118,6 +119,8 @@ The panel's chart button opens **Insights**, a separate window with a switcher f
 
 Sign in to Codex CLI. For Gemini, install the official CLI with `curl -fsSL https://antigravity.google/cli/install.sh | bash` or `brew install --cask antigravity-cli`, then run `agy` to sign in. Revlimiter runs `agy usage --json` every five minutes. The Antigravity app can stay closed.
 
+Install the official Grok CLI and run `grok login`. Grok stays hidden until installed. Revlimiter runs the CLI every five minutes. The usage query is undocumented and may break with CLI updates.
+
 ### Claude Code
 
 In Settings, turn on **Show Claude usage**, then use Claude Code once. Revlimiter checks local samples every 30 seconds. Only Claude Code activity refreshes the numbers. The status line does not supply a Fable weekly limit or plan name. With valid usage, Revlimiter runs the local Claude CLI (`claude auth status --json`) and uses only login status and subscription type. The badge shows the current CLI account’s plan. Historical samples have no account identity and may include other accounts. If signed out, the CLI is unavailable, fails or times out, or the plan is unrecognized, usage stays visible without a badge. For each period, Revlimiter uses the highest percentage among samples taken within 30 minutes of the latest sample. A mid-period reduction can take about 30 minutes of continued sampling to appear.
@@ -144,6 +147,7 @@ Revlimiter has no server, no account and no telemetry. The source is open to aud
 - Only with **Show Claude usage** enabled: `~/.claude/settings.json` and `~/Library/Application Support/Revlimiter/claude-usage/`. For valid samples, Revlimiter reads login status and subscription type from the local Claude CLI’s JSON output. The status line script checks the transcript modification time without reading the contents.
 - Only when Insights is turned on: `~/.claude/projects/` (Claude Code session logs), `~/.codex/sessions/` (Codex session logs) and `~/.gemini/antigravity-cli/` (Antigravity history). From these it reads only timestamps, token counts, model names, tool names and results, project folders, app versions and compaction markers. Conversation text is never kept or logged. Everything is computed on this Mac, held in memory and never uploaded or written to disk.
 - Gemini usage comes from the official `agy` command’s standard output. Revlimiter does not read its sign-in files.
+- Revlimiter reads Grok usage from CLI output without reading sign-in files. The CLI connects to xAI and writes files, including logs, under `~/.grok`.
 
 **What it writes:**
 
@@ -186,7 +190,7 @@ defaults delete io.github.stanleyoho.revlimiter
 ## FAQ
 
 **Which AI tools are supported?**
-Supported tools are Claude Code (subscription required, enable **Show Claude usage** in Settings), Codex CLI with a ChatGPT account and Antigravity CLI 1.5.22 or later for Gemini. Gemini CLI is unsupported.
+Supported tools are Claude Code (subscription required, enable **Show Claude usage** in Settings), Codex CLI with a ChatGPT account, Grok CLI and Antigravity CLI 1.5.22 or later for Gemini. Gemini CLI is unsupported.
 
 **Which language does the interface use?**
 Revlimiter uses whichever of English or Traditional Chinese comes first in your macOS preferred languages (zh-Hant, zh-TW and zh-HK count as Traditional Chinese), and English if neither is listed. To change only Revlimiter, open **System Settings → General → Language & Region → Applications**, add Revlimiter, pick a language, then relaunch it. After you switch language, labels from the last saved data may stay in the old language until the next refresh.
@@ -198,7 +202,7 @@ That is the quarantine flag on an unnotarized app, not a corrupted download. See
 Yes. The app is universal (Apple silicon and Intel) and needs macOS 14 or later.
 
 **A provider shows no data.**
-Check your Codex CLI sign-in. For Gemini, run `agy` in Terminal, sign in and allow up to five minutes for usage to appear. For Claude Code, see [status line troubleshooting](#claude-code).
+Check your Codex CLI sign-in. For Gemini, run `agy` in Terminal, sign in and allow up to five minutes for usage to appear. For Claude Code, see [status line troubleshooting](#claude-code). If Grok is missing, check that the official CLI is installed, run `grok login` and wait up to five minutes.
 
 **Where can I check Claude Code usage limits?**
 Run `/usage` in Claude Code to see its limits. To see them in the menu bar, enable [Show Claude usage](#claude-code). If you enable Insights, it can still show your Claude Code history from local logs.
@@ -231,7 +235,7 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Ne
 
 ## Not affiliated
 
-Revlimiter is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, or Google. Claude, Claude Code, ChatGPT, Codex, Gemini and Antigravity are trademarks of their respective owners; their names and logos are used only to identify the services Revlimiter reads.
+Revlimiter is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, Google, or xAI. Claude, Claude Code, ChatGPT, Codex, Gemini, Grok and Antigravity are trademarks of their respective owners; their names and logos are used only to identify the services Revlimiter reads.
 
 ## License
 

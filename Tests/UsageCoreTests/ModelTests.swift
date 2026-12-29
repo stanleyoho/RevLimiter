@@ -23,7 +23,7 @@ import Foundation
 
     @Test func onlySupportedLimitsProvidersAreRecognized() {
         #expect(ProviderID(rawValue: "claude") == .claude)
-        #expect(ProviderID.allCases == [.claude, .codex, .antigravity])
+        #expect(ProviderID.allCases == [.claude, .codex, .antigravity, .grok])
     }
 
     @Test func severityBoundaries() {

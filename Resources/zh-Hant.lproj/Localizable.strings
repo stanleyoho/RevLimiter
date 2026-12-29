@@ -130,3 +130,6 @@
 "Could not restore Claude settings. Check file permissions." = "無法還原 Claude 設定，請檢查檔案權限。";
 "https://github.com/stanleyoho/revlimiter#claude-code" = "https://github.com/stanleyoho/revlimiter/blob/main/README.zh-TW.md#claude-code";
 "After fixing the issue, turn Show Claude usage on and then off again to restore your settings." = "修正問題後，請再次開啟「顯示 Claude 用量」再關閉，才會還原設定。";
+"Monthly" = "每月";
+"Run grok login in Terminal" = "在終端機執行 grok login 登入";
+"Grok isn't reporting plan usage for this account" = "Grok 目前沒有提供這個帳號的用量";
