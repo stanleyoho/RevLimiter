@@ -7,12 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+## [1.1.2] - 2026-12-29
 
-- Hide the Claude 5-hour limit when it no longer applies to the account.
-- Recognize the Claude Ultra plan.
-
-## [1.1.1] - 2026-12-29
+Includes everything planned for 1.1.1, which was tagged but never published.
 
 ### Added
 
@@ -25,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hide the Claude 5-hour limit when it no longer applies to the account.
+- Recognize the Claude Ultra plan.
 - Claude usage no longer stays at the old percentage when a limit resets before its scheduled time. It can take up to 30 minutes to show the drop.
 - Insights uses much less memory while reading large logs.
 - Scroll through Settings on short displays while keeping Done in reach. The Claude help link now opens the Chinese guide in Traditional Chinese.
@@ -76,7 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Claude Code usage limits shown in v1.0.0-rc.1. Insights still reads local Claude Code logs when enabled.
 
-[1.1.1]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.1
+[1.1.2]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.2
 [1.1.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.1
 [1.0.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.0
