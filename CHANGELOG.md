@@ -11,10 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Show Grok plan usage and reset time when the official Grok CLI is installed.
 
-### Changed
-
-- New app icon and menu bar mark: a bold R with an L in its negative space.
-
 ## [1.1.1] - 2026-12-29
 
 ### Added
@@ -23,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- New app icon and menu bar mark: a bold R with an L in its negative space.
 - Insights shows each agent as soon as its logs are read, with file progress. Reopening the window shows the last results at once and rereads only the logs that changed. These results stay in memory until you quit or turn Insights off.
 
 ### Fixed
