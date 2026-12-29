@@ -1,5 +1,14 @@
 import Foundation
 
+public struct InsightsFileStamp: Equatable, Sendable {
+    let inode: UInt64
+    let size: Int64
+    let modifiedSeconds: Int
+    let modifiedNanoseconds: Int
+    let changedSeconds: Int
+    let changedNanoseconds: Int
+}
+
 public struct InsightsDirectoryEntry: Equatable, Sendable {
     public var url: URL
     public var isDirectory: Bool
@@ -7,7 +16,10 @@ public struct InsightsDirectoryEntry: Equatable, Sendable {
     public var isSymbolicLink: Bool
     /// Only regular files are ever read: no links, sockets or pipes.
     public var isRegularFile: Bool
-    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false, isRegularFile: Bool = true) {
+    public var stamp: InsightsFileStamp?
+    public init(url: URL, isDirectory: Bool, isSymbolicLink: Bool = false, isRegularFile: Bool = true,
+                stamp: InsightsFileStamp? = nil) {
+        self.stamp = stamp
         self.url = url; self.isDirectory = isDirectory; self.isSymbolicLink = isSymbolicLink
         self.isRegularFile = isRegularFile
     }
@@ -27,14 +39,22 @@ public struct LocalInsightsFileSystem: InsightsFileSystem {
     public init(chunkSize: Int = 128 * 1024) { self.chunkSize = max(chunkSize, 1) }
 
     public func listDirectory(_ url: URL) throws -> [InsightsDirectoryEntry] {
-        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey]
         let urls = try FileManager.default.contentsOfDirectory(
-            at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
-        return urls.map {
-            let values = try? $0.resourceValues(forKeys: Set(keys))
-            return InsightsDirectoryEntry(url: $0, isDirectory: values?.isDirectory ?? false,
-                                          isSymbolicLink: values?.isSymbolicLink ?? false,
-                                          isRegularFile: values?.isRegularFile ?? false)
+            at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        return urls.map { child in
+            var info = stat()
+            guard lstat(child.path, &info) == 0 else {
+                return InsightsDirectoryEntry(url: child, isDirectory: false, isRegularFile: false)
+            }
+            let type = info.st_mode & S_IFMT
+            let stamp = InsightsFileStamp(inode: info.st_ino, size: info.st_size,
+                                          modifiedSeconds: info.st_mtimespec.tv_sec,
+                                          modifiedNanoseconds: info.st_mtimespec.tv_nsec,
+                                          changedSeconds: info.st_ctimespec.tv_sec,
+                                          changedNanoseconds: info.st_ctimespec.tv_nsec)
+            return InsightsDirectoryEntry(url: child, isDirectory: type == S_IFDIR,
+                                          isSymbolicLink: type == S_IFLNK, isRegularFile: type == S_IFREG,
+                                          stamp: stamp)
         }
     }
 
@@ -42,30 +62,52 @@ public struct LocalInsightsFileSystem: InsightsFileSystem {
     public func forEachLine(at url: URL, _ body: (Data) -> Bool) throws {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        var carry = Data()
-        while true {
-            guard let chunk = try handle.read(upToCount: chunkSize), !chunk.isEmpty else { break }
-            carry.append(chunk)
-            var consumed = 0
-            var keepGoing = true
-            carry.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-                guard let base = raw.baseAddress else { return }
-                let count = raw.count
-                while consumed < count, let hit = memchr(base + consumed, 0x0A, count - consumed) {
-                    let end = base.distance(to: UnsafeRawPointer(hit))
-                    if end > consumed {
-                        let line = Data(bytes: base + consumed, count: end - consumed)
-                        // Released per line so parsed conversation text does not pile up.
-                        keepGoing = autoreleasepool { body(line) }
-                        if !keepGoing { return }
-                    }
-                    consumed = end + 1
-                }
-            }
-            if !keepGoing { return }
-            carry = consumed >= carry.count ? Data() : Data(carry[consumed...])
+        func allocate(_ size: Int) throws -> UnsafeMutableRawPointer {
+            guard let pointer = mmap(nil, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0),
+                  pointer != MAP_FAILED else { throw POSIXError(.ENOMEM) }
+            return pointer
         }
-        if !carry.isEmpty { _ = autoreleasepool { body(carry) } }
+        var capacity = chunkSize
+        var buffer = try allocate(capacity)
+        defer { munmap(buffer, capacity) }
+        var used = 0
+        while true {
+            if used == capacity {
+                guard capacity <= Int.max / 2 else { throw POSIXError(.ENOMEM) }
+                let larger = try allocate(capacity * 2)
+                larger.copyMemory(from: buffer, byteCount: used)
+                munmap(buffer, capacity)
+                buffer = larger
+                capacity *= 2
+            }
+            let count = read(handle.fileDescriptor, buffer + used, capacity - used)
+            if count < 0 {
+                let error = errno
+                if error == EINTR { continue }
+                throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO)
+            }
+            if count == 0 {
+                if used > 0 { _ = autoreleasepool { body(Data(bytes: buffer, count: used)) } }
+                return
+            }
+            var cursor = used
+            used += count
+            var start = 0
+            while cursor < used, let hit = memchr(buffer + cursor, 0x0A, used - cursor) {
+                let end = buffer.distance(to: hit)
+                if end > start {
+                    let line = Data(bytes: buffer + start, count: end - start)
+                    // Released per line so parsed conversation text does not pile up.
+                    guard autoreleasepool(invoking: { body(line) }) else { return }
+                }
+                start = end + 1
+                cursor = start
+            }
+            if start > 0 {
+                used -= start
+                if used > 0 { memmove(buffer, buffer + start, used) }
+            }
+        }
     }
 }
 

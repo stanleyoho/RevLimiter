@@ -28,6 +28,7 @@ final class InsightsModel {
 
     private(set) var progress: (source: InsightsSource, completed: Int, total: Int)?
     private(set) var reports: [InsightsSource: InsightsReport] = [:]
+    @ObservationIgnored private var cache = InsightsCache()
     var source: InsightsSource = .claude
     var tab: InsightsTab = .usage
 
@@ -55,6 +56,8 @@ final class InsightsModel {
             startIfNeeded()
         } else {
             stop()
+            reports = [:]
+            cache = InsightsCache()
         }
     }
 
@@ -65,9 +68,10 @@ final class InsightsModel {
                 guard let self, self.settings.insightsEnabled else { return }
                 let cancelled = OSAllocatedUnfairLock(initialState: false)
                 let (updates, continuation) = AsyncStream<Update>.makeStream()
+                let cache = self.cache
                 let work = Task.detached(priority: .utility) {
                     defer { continuation.finish() }
-                    return InsightsScanner().scan(enabled: true, workers: 4, onProgress: {
+                    return InsightsScanner().scan(enabled: true, workers: 4, cache: cache, onProgress: {
                         continuation.yield(.progress($0, $1, $2))
                     }, onReport: {
                         continuation.yield(.report($0, $1))
@@ -97,7 +101,6 @@ final class InsightsModel {
 
     private func stop() {
         progress = nil
-        reports = [:]
         task?.cancel()
         task = nil
     }
