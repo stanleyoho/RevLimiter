@@ -88,7 +88,7 @@ struct ClaudePlan: Sendable {
                 guard info.si_code == CLD_EXITED, info.si_status == 0,
                       let status = try? JSONDecoder().decode(Status.self, from: data),
                       status.loggedIn else { return nil }
-                return ["max": "Max", "pro": "Pro", "team": "Team", "enterprise": "Enterprise"][status.subscriptionType]
+                return ["max": "Max", "ultra": "Ultra", "pro": "Pro", "team": "Team", "enterprise": "Enterprise"][status.subscriptionType]
             }
             try? await Task.sleep(for: .milliseconds(20))
         }

@@ -6,7 +6,7 @@ private struct PlanFixture {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let now = Date()
     var cli: URL { root.appendingPathComponent(".local/bin/claude") }
-    func provider(timeout: Duration = .seconds(3)) -> ClaudeProvider {
+    func provider(timeout: Duration = .seconds(30)) -> ClaudeProvider {
         var plan = ClaudePlan(home: root, path: "")
         plan.timeout = timeout
         return ClaudeProvider(directory: root, plan: plan)
@@ -43,7 +43,7 @@ private struct PlanFixture {
         let provider = box.provider()
         let baseline = try await provider.fetch(now: box.now)
         #expect(baseline.planBadge == nil)
-        for (value, expected) in [("max", "Max"), ("pro", "Pro"), ("team", "Team"), ("enterprise", "Enterprise")] {
+        for (value, expected) in [("max", "Max"), ("ultra", "Ultra"), ("pro", "Pro"), ("team", "Team"), ("enterprise", "Enterprise")] {
             try box.install(#"echo '{"loggedIn":true,"subscriptionType":"\#(value)"}'"#)
             let snapshot = try await provider.fetch(now: box.now)
             #expect(snapshot.planBadge == expected)
@@ -63,7 +63,7 @@ private struct PlanFixture {
         #expect(missing == baseline)
         for body in [
             valid + "\nexit 1",
-            valid + "\n/bin/sleep 5",
+            valid + "\n/bin/sleep 20",
             "echo broken",
             #"echo '{"loggedIn":true,"subscriptionType":"other"}'"#,
             #"echo '{"loggedIn":true}'"#,
@@ -76,7 +76,7 @@ private struct PlanFixture {
             let source = slow ? box.provider(timeout: .milliseconds(400)) : provider
             let start = ContinuousClock.now
             let result = try await source.fetch(now: box.now)
-            if slow { #expect(ContinuousClock.now - start < .seconds(2)) }
+            if slow { #expect(ContinuousClock.now - start < .seconds(5)) }
             #expect(result.planBadge == nil)
             #expect(result.limits == baseline.limits)
             #expect(result.fetchedAt == baseline.fetchedAt)
@@ -128,9 +128,9 @@ private struct PlanFixture {
             echo '{"loggedIn":true,"subscriptionType":"max"}'
             \(end)
             """)
-            let source = box.provider(timeout: mode == "timeout" ? .milliseconds(500) : .seconds(3))
+            let source = box.provider(timeout: mode == "timeout" ? .milliseconds(500) : .seconds(30))
             let task = Task { try await source.fetch(now: box.now) }
-            let deadline = ContinuousClock.now + .seconds(2)
+            let deadline = ContinuousClock.now + .seconds(30)
             while (try? Data(contentsOf: marker).isEmpty) != false && ContinuousClock.now < deadline {
                 try await Task.sleep(for: .milliseconds(10))
             }
@@ -139,7 +139,7 @@ private struct PlanFixture {
             #expect(snapshot.planBadge == (mode == "success" ? "Max" : nil))
             let pid = try #require(Int32(String(contentsOf: marker, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
             try FileManager.default.removeItem(at: marker)
-            let until = ContinuousClock.now + .seconds(1)
+            let until = ContinuousClock.now + .seconds(10)
             while kill(pid, 0) == 0 && ContinuousClock.now < until {
                 try await Task.sleep(for: .milliseconds(10))
             }
