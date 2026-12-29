@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Show Grok plan usage and reset time when the official Grok CLI is installed.
+
 ## [1.1.1] - 2026-12-29
 
 ### Added

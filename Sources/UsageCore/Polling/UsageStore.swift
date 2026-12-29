@@ -32,7 +32,7 @@ public final class UsageStore {
 
     /// Seeds saved next-attempt times (also for providers with no snapshot); does not call `onScheduleNext`.
     public func restoreNextAttempts(_ attempts: [ProviderID: Date]) {
-        for (id, date) in attempts where id != .antigravity {
+        for (id, date) in attempts where id != .antigravity && id != .grok {
             var state = states[id] ?? ProviderState()
             if state.nextAttemptAt == nil { state.nextAttemptAt = date }
             states[id] = state

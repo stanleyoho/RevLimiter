@@ -20,13 +20,6 @@ public enum InsightsSource: String, CaseIterable, Sendable, Hashable {
         }
     }
 
-    public init(_ provider: ProviderID) {
-        switch provider {
-        case .claude: self = .claude
-        case .codex: self = .codex
-        case .antigravity: self = .gemini
-        }
-    }
 }
 
 /// Token counts with cached input split out, so `input + cacheRead + cacheWrite` is all input processed.

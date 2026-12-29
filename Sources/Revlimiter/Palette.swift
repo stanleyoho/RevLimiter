@@ -13,6 +13,7 @@ extension ProviderID {
         switch self {
         case .claude: Color(hex: 0xD97757)
         case .codex: Color(hex: 0x3FB98A)
+        case .grok: Color(hex: 0x4AA3DF)
         case .antigravity: Color(hex: 0x7B83EB)
         }
     }

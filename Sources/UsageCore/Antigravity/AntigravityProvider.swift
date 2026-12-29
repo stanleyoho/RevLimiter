@@ -15,6 +15,10 @@ public struct AntigravityProvider: UsageProvider {
     }
 
     func executable() -> String? {
+        Self.firstExecutable(candidates)
+    }
+
+    static func firstExecutable(_ candidates: [String]) -> String? {
         candidates.first { path in
             let resolved = URL(fileURLWithPath: path).resolvingSymlinksInPath()
             return (try? resolved.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true

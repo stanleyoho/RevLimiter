@@ -95,3 +95,84 @@ public struct ProcessCommandRunner: CommandRunner {
         return output[0]
     }
 }
+
+protocol LineRunner: Sendable {
+    func run(_ path: String, _ arguments: [String], environment: [String: String], directory: URL,
+             input: Data, matches: (Data) -> Bool) throws -> Data
+}
+
+struct ProcessLineRunner: LineRunner {
+    var timeout: TimeInterval = 20
+    var grace: TimeInterval = 5
+    var killDelay: TimeInterval = 2
+
+    func run(_ path: String, _ arguments: [String], environment: [String: String], directory: URL,
+             input: Data, matches: (Data) -> Bool) throws -> Data {
+        let process = Process()
+        let stdin = Pipe()
+        let stdout = Pipe()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
+        process.currentDirectoryURL = directory
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        process.standardError = FileHandle.nullDevice
+        let writer = stdin.fileHandleForWriting
+        let reader = stdout.fileHandleForReading
+        guard fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1) == 0,
+              fcntl(writer.fileDescriptor, F_SETFL, O_NONBLOCK) == 0,
+              fcntl(reader.fileDescriptor, F_SETFL, O_NONBLOCK) == 0 else { throw ProviderError.network("pipe") }
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        try process.run()
+        var answer: Data?
+        let bufferSize = 65536
+        var buffer = [UInt8](repeating: 0, count: bufferSize)
+        defer {
+            try? writer.close()
+            let stop = ProcessInfo.processInfo.systemUptime + (answer == nil ? 0 : grace)
+            while process.isRunning && ProcessInfo.processInfo.systemUptime < stop {
+                _ = read(reader.fileDescriptor, &buffer, bufferSize)
+                usleep(1000)
+            }
+            if process.isRunning {
+                process.terminate()
+                let killAt = ProcessInfo.processInfo.systemUptime + killDelay
+                while process.isRunning && ProcessInfo.processInfo.systemUptime < killAt { usleep(5000) }
+                if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            }
+            process.waitUntilExit()
+        }
+        try writer.write(contentsOf: input)
+        var pending = Data()
+        var total = 0
+        while ProcessInfo.processInfo.systemUptime < deadline {
+            let count = read(reader.fileDescriptor, &buffer, bufferSize)
+            if count == 0 { break }
+            if count < 0 {
+                if process.isRunning && (errno == EAGAIN || errno == EINTR) {
+                    usleep(5000)
+                    continue
+                }
+                break
+            }
+            var offset = 0
+            while offset < count {
+                let newline = buffer[offset..<count].firstIndex(of: 10)
+                let end = newline ?? count
+                total += end - offset + (newline == nil ? 0 : 1)
+                guard total <= 4 * 1024 * 1024 else { throw ProviderError.network("output") }
+                pending.append(contentsOf: buffer[offset..<end])
+                if newline != nil {
+                    if matches(pending) {
+                        answer = pending
+                        return pending
+                    }
+                    pending.removeAll(keepingCapacity: true)
+                }
+                offset = end + 1
+            }
+        }
+        throw ProviderError.network("response")
+    }
+}

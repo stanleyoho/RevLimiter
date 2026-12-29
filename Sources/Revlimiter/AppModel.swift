@@ -58,6 +58,7 @@ final class AppModel {
                           authFile: codexDir.appendingPathComponent("auth.json"),
                           sessionsDir: codexDir.appendingPathComponent("sessions")),
             AntigravityProvider(),
+            GrokProvider(),
         ]
 
         store.onSnapshot = { [weak self] snapshot in
@@ -79,10 +80,15 @@ final class AppModel {
         }
         let poller = ProviderPoller(providers: providers, store: store)
         self.poller = poller
-        store.restore(snapshotFile.load())
+        settings.grokAvailable = GrokProvider().isAvailable
+        store.restore(snapshotFile.load().filter { $0.key != .grok || settings.grokAvailable })
         store.restoreNextAttempts(snapshotFile.loadNextAttempts())
-        store.onScheduleNext = { [weak self] _ in
-            MainActor.assumeIsolated { self?.persist() }
+        store.onScheduleNext = { [weak self] id in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if id == .grok { self.settings.grokAvailable = self.store.states[id]?.lastError != .notSetUp }
+                self.persist()
+            }
         }
         settings.changeClaude = { [weak self] enabled in self?.setClaude(enabled) }
         settings.checkClaude = { [weak self] in

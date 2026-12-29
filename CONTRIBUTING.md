@@ -87,6 +87,13 @@ scripts/publish-cask.sh --version X.Y.Z \
 3. Hide the icon again, then turn off **Show floating pill**. Check that the icon returns automatically.
 4. Command-drag the icon out of the menu bar. Verify that Revlimiter keeps running and click the visible pill to open the panel.
 
+### Grok usage
+
+1. Install the official CLI, run `grok login` and compare the plan, percentage and reset time with `/usage`. Check the menu bar and floating pill.
+2. Hide Grok in Settings and verify its card stays visible while both indicators disappear.
+3. In a signed-out account, check the login prompt.
+4. Remove the CLI from all search paths and wait five minutes. Check that Grok disappears from Settings and all usage views, including after restart. Reinstall and verify it returns within five minutes.
+
 ### Gemini usage
 
 Quit other running builds and back up `~/Library/Application Support/Revlimiter/snapshots.json` first. All builds share this file. Restore the backup after quitting the test build. Use a separate test account for sign-in checks. Restart the test build between cases.

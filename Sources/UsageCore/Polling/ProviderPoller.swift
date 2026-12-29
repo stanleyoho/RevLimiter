@@ -72,7 +72,7 @@ public final class ProviderPoller {
                     var rateLimited = false
                     switch result {
                     case .success: backoffFailures = 0
-                    case .failure(.outdatedTool), .failure(.notSetUp), .failure(.authExpired):
+                    case .failure(.noPlanUsage), .failure(.outdatedTool), .failure(.notSetUp), .failure(.authExpired):
                         backoffFailures = 0
                     case .failure(.rateLimited(let r)): retryAfter = r; rateLimited = true; backoffFailures += 1
                     case .failure: backoffFailures += 1

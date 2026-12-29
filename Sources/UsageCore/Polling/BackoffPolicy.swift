@@ -2,7 +2,7 @@ import Foundation
 
 public enum BackoffPolicy {
     public static func baseInterval(for provider: ProviderID) -> TimeInterval {
-        provider == .antigravity ? 300 : 30
+        [.antigravity, .grok].contains(provider) ? 300 : 30
     }
 
     public static func retryBase(for _: ProviderID) -> TimeInterval {

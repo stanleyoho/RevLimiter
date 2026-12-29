@@ -62,7 +62,7 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Toggle("Show usage in menu bar", isOn: $settings.showUsageInMenuBar)
                         .disabled(!settings.menuBarIconPolicy.isInserted)
-                    ForEach(ProviderID.allCases.filter { $0 != .claude || settings.claudeUsageEnabled }, id: \.self) { provider in
+                    ForEach(ProviderID.allCases.filter { ($0 != .claude || settings.claudeUsageEnabled) && ($0 != .grok || settings.grokAvailable) }, id: \.self) { provider in
                         Toggle(isOn: Binding(get: { !settings.hiddenProviders.contains(provider) },
                                              set: { settings.setVisible(provider, $0) })) {
                             Text(verbatim: provider.displayName)
