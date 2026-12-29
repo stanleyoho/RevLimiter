@@ -45,14 +45,16 @@ struct ClaudePlan: Sendable {
               posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0,
               posix_spawn_file_actions_adddup2(&actions, output.fileHandleForWriting.fileDescriptor, STDOUT_FILENO) == 0
         else { return nil }
-        let args = [executable, "auth", "status", "--json"].map { strdup($0) } + [nil]
+        let arguments: [String] = [executable, "auth", "status", "--json"]
+        let args: [UnsafeMutablePointer<CChar>?] = arguments.map { strdup($0) } + [nil]
         defer { args.forEach { free($0) } }
         var pid: pid_t = 0
         guard args.dropLast().allSatisfy({ $0 != nil }) else { return nil }
         var environment = ProcessInfo.processInfo.environment
         let bin = URL(fileURLWithPath: executable).deletingLastPathComponent().path
         environment["PATH"] = [bin, path, "/usr/bin", "/bin"].filter { !$0.isEmpty }.joined(separator: ":")
-        let env = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        let entries: [String] = environment.map { "\($0.key)=\($0.value)" }
+        let env: [UnsafeMutablePointer<CChar>?] = entries.map { strdup($0) } + [nil]
         defer { env.forEach { free($0) } }
         guard env.dropLast().allSatisfy({ $0 != nil }) else { return nil }
         let rc = posix_spawn(&pid, executable, &actions, &attributes, args, env)
