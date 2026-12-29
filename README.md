@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
 </p>
 
-[Install](#install) · [First launch](#first-launch) · [Privacy](#privacy--security) · [Build](#build-from-source) · [FAQ](#faq)
+[Install](#install) · [First launch](#first-launch) · [Privacy](#privacy--security) · [Build](#build-from-source) · [FAQ](#faq) · [Changelog](CHANGELOG.md)
 
 > [!NOTE]
 > Release builds are ad-hoc signed and **not notarized** by Apple, so macOS blocks the first launch. Follow [First launch](#first-launch); you only do it once.
