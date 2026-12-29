@@ -37,6 +37,41 @@ https://github.com/stanleyoho/revlimiter/blob/main/README.zh-TW.md
 個人專案，與 Anthropic、OpenAI、Google 無關。有問題可以用設定裡的「回報問題」，或直接留言。
 ```
 
+### 英文版
+
+附圖用 `docs/images/hero-en.png`、`docs/images/insights-en.png`（示範數字）。
+
+主文實測 461／500 字元。
+```
+The worst time to hit a usage limit is halfway through a Claude Code session.
+
+So I built Revlimiter. It puts your Claude Code, Codex and Gemini usage in the Mac menu bar:
+
+・How much you've used, at a glance
+・When each limit resets
+・An alert before you run out, at a level you set
+
+Free and open source. No account, no telemetry.
+
+It's named after an engine's rev limiter: know before you hit the redline.
+
+How many AI coding plans are you paying for right now?
+```
+
+回覆實測 449／500 字元。
+```
+Download and setup (macOS 14+):
+https://github.com/stanleyoho/revlimiter
+
+Before you install:
+・Not notarized by Apple yet, so macOS blocks the first launch. The README has the one-time fix
+・Claude Code: needs a subscription. Turn on "Show Claude usage", then use Claude Code once
+・Codex: sign in to Codex CLI
+・Gemini: sign in to Antigravity CLI (agy). Gemini CLI isn't supported
+
+Independent project, not affiliated with Anthropic, OpenAI or Google.
+```
+
 ## Facebook 開發者社團
 
 發文前先讀該社團的規則和置頂公告。只在明確允許分享自家作品的社團發文。
