@@ -70,7 +70,7 @@ public struct InsightsScanner: Sendable {
                     return batch.next
                 }) {
                     guard !isCancelled() else { return }
-                    let parsed = try? parse(files[index])
+                    let parsed = autoreleasepool { try? parse(files[index]) }
                     state.withLock { batch in
                         guard !isCancelled() else { return }
                         if let parsed { batch.events[index] = parsed }

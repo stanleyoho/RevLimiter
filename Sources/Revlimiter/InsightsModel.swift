@@ -28,7 +28,6 @@ final class InsightsModel {
 
     private(set) var progress: (source: InsightsSource, completed: Int, total: Int)?
     private(set) var reports: [InsightsSource: InsightsReport] = [:]
-    private(set) var result: InsightsScanResult?
     var source: InsightsSource = .claude
     var tab: InsightsTab = .usage
 
@@ -48,7 +47,6 @@ final class InsightsModel {
     func windowDidClose() {
         windowOpen = false
         stop()
-        result = nil
     }
 
     /// Called when the Settings switch or the opt-in button changes.
@@ -57,7 +55,6 @@ final class InsightsModel {
             startIfNeeded()
         } else {
             stop()
-            result = nil
         }
     }
 
@@ -91,9 +88,8 @@ final class InsightsModel {
                     cancelled.withLock { $0 = true }
                     work.cancel()
                 }
-                let scanned = await work.value
+                _ = await work.value
                 guard !Task.isCancelled, self.settings.insightsEnabled else { return }
-                self.result = scanned
                 try? await Task.sleep(for: Self.refreshInterval)
             }
         }
