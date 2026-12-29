@@ -7,8 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-29
+
+### Added
+
+- The Claude card shows the plan of the signed-in Claude Code CLI next to its usage.
+
+### Changed
+
+- Insights shows each agent as soon as its logs are read, with file progress. Reopening the window shows the last results at once and rereads only the logs that changed. These results stay in memory until you quit or turn Insights off.
+
 ### Fixed
 
+- Claude usage no longer stays at the old percentage when a limit resets before its scheduled time. It can take up to 30 minutes to show the drop.
+- Insights uses much less memory while reading large logs.
 - Scroll through Settings on short displays while keeping Done in reach. The Claude help link now opens the Chinese guide in Traditional Chinese.
 - The panel and Settings explain Claude configuration errors and clear the notice when you fix them.
 - Turning off Claude usage checks the restore record before replacing settings and keeps the menu responsive while deleting usage files.
@@ -58,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Claude Code usage limits shown in v1.0.0-rc.1. Insights still reads local Claude Code logs when enabled.
 
+[1.1.1]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.1
 [1.1.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.1
 [1.0.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.0
