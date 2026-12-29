@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Show Grok plan usage and reset time when the official Grok CLI is installed.
+
+## [1.2.0] - 2026-12-29
+
+### Added
+
 - Preview and copy a problem report in Settings or open it as a draft GitHub issue.
 
 ## [1.1.2] - 2026-12-29
@@ -80,6 +85,7 @@ Includes everything planned for 1.1.1, which was tagged but never published.
 
 - Claude Code usage limits shown in v1.0.0-rc.1. Insights still reads local Claude Code logs when enabled.
 
+[1.2.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.2.0
 [1.1.2]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.2
 [1.1.0]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.1.0
 [1.0.1]: https://github.com/stanleyoho/revlimiter/releases/tag/v1.0.1
