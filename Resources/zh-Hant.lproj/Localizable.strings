@@ -130,3 +130,14 @@
 "Could not restore Claude settings. Check file permissions." = "無法還原 Claude 設定，請檢查檔案權限。";
 "https://github.com/stanleyoho/revlimiter#claude-code" = "https://github.com/stanleyoho/revlimiter/blob/main/README.zh-TW.md#claude-code";
 "After fixing the issue, turn Show Claude usage on and then off again to restore your settings." = "修正問題後，請再次開啟「顯示 Claude 用量」再關閉，才會還原設定。";
+"Problem reporting" = "問題回報";
+"Report a problem…" = "回報問題⋯";
+"Report a problem" = "回報問題";
+"Back" = "返回";
+"Open on GitHub fills in a new issue with this report. You can edit it before submitting it publicly." = "按下「在 GitHub 開啟」會把這份內容帶到 GitHub 的新 issue 頁面。你可以先修改，送出後才會公開。";
+"Preparing report…" = "正在準備報告⋯";
+"Copy" = "拷貝";
+"Copied" = "已拷貝";
+"Open on GitHub" = "在 GitHub 開啟";
+"Could not open the browser. Please copy the report instead." = "無法開啟瀏覽器，請改用拷貝。";
+"You need a GitHub account to submit an issue." = "送出 issue 需要 GitHub 帳號。";

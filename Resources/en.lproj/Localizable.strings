@@ -130,3 +130,14 @@
 "Could not restore Claude settings. Check file permissions." = "Could not restore Claude settings. Check file permissions.";
 "https://github.com/stanleyoho/revlimiter#claude-code" = "https://github.com/stanleyoho/revlimiter#claude-code";
 "After fixing the issue, turn Show Claude usage on and then off again to restore your settings." = "After fixing the issue, turn Show Claude usage on and then off again to restore your settings.";
+"Problem reporting" = "Problem reporting";
+"Report a problem…" = "Report a problem…";
+"Report a problem" = "Report a problem";
+"Back" = "Back";
+"Open on GitHub fills in a new issue with this report. You can edit it before submitting it publicly." = "Open on GitHub fills in a new issue with this report. You can edit it before submitting it publicly.";
+"Preparing report…" = "Preparing report…";
+"Copy" = "Copy";
+"Copied" = "Copied";
+"Open on GitHub" = "Open on GitHub";
+"Could not open the browser. Please copy the report instead." = "Could not open the browser. Please copy the report instead.";
+"You need a GitHub account to submit an issue." = "You need a GitHub account to submit an issue.";
