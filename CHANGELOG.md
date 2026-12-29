@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Show Grok plan usage and reset time when the official Grok CLI is installed.
 
+### Fixed
+
+- Hide the Claude 5-hour limit when it no longer applies to the account.
+- Recognize the Claude Ultra plan.
+
 ## [1.1.1] - 2026-12-29
 
 ### Added
