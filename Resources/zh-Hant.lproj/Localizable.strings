@@ -55,6 +55,7 @@
 "Busiest day" = "最忙的一天";
 "Busiest week" = "最忙的一週";
 "Cache share of input" = "快取佔輸入比例";
+"%lld of %lld files" = "%lld / %lld 個檔案";
 "Calculating…" = "計算中…";
 "Calendar" = "日曆";
 "Compactions" = "壓縮次數";

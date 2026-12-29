@@ -55,6 +55,7 @@
 "Busiest day" = "Busiest day";
 "Busiest week" = "Busiest week";
 "Cache share of input" = "Cache share of input";
+"%lld of %lld files" = "%lld of %lld files";
 "Calculating…" = "Calculating…";
 "Calendar" = "Calendar";
 "Compactions" = "Compactions";

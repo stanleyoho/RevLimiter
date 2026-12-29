@@ -91,8 +91,8 @@ public struct ClaudeProvider: UsageProvider {
               let files = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
         else { throw .notSetUp }
         touchMarker()
-        var five: [Window] = []
-        var week: [Window] = []
+        var five: [(window: Window, time: Double)] = []
+        var week: [(window: Window, time: Double)] = []
         var latest: Double?
         let seconds = now.timeIntervalSince1970
         for file in files {
@@ -110,15 +110,18 @@ public struct ClaudeProvider: UsageProvider {
                   let sample = try? JSONDecoder().decode(Sample.self, from: data),
                   sample.v == 1, sample.sampled_at > 0, sample.sampled_at <= seconds + 60 else { continue }
             let count = five.count + week.count
-            if let value = sample.rate_limits.five, value.valid(now: seconds, duration: 18000) { five.append(value) }
-            if let value = sample.rate_limits.week, value.valid(now: seconds, duration: 604800) { week.append(value) }
+            if let value = sample.rate_limits.five, value.valid(now: seconds, duration: 18000) { five.append((value, sample.sampled_at)) }
+            if let value = sample.rate_limits.week, value.valid(now: seconds, duration: 604800) { week.append((value, sample.sampled_at)) }
             if five.count + week.count > count { latest = max(latest ?? 0, sample.sampled_at) }
         }
         guard let latest else { throw .notSetUp }
         var limits: [UsageLimit] = []
-        func append(_ values: [Window], key: String, label: String, group: LimitGroup, duration: Int) {
-            guard let end = values.map(\.resets_at).max(),
-                  let winner = values.filter({ end - $0.resets_at <= 60 }).max(by: { $0.used_percentage < $1.used_percentage })
+        func append(_ values: [(window: Window, time: Double)], key: String, label: String, group: LimitGroup, duration: Int) {
+            guard let end = values.map(\.window.resets_at).max() else { return }
+            let candidates = values.filter { end - $0.window.resets_at <= 60 }
+            guard let newest = candidates.map(\.time).max(),
+                  let winner = candidates.filter({ newest - $0.time <= 1800 })
+                    .map(\.window).max(by: { $0.used_percentage < $1.used_percentage })
             else { return }
             limits.append(UsageLimit(id: key, label: label, group: group, percentUsed: winner.used_percentage,
                                      resetsAt: Date(timeIntervalSince1970: end), windowSeconds: duration))

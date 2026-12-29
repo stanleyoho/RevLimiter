@@ -120,7 +120,7 @@ Revlimiter 沒有 Dock 圖示，出現在兩個地方：
 
 ### Claude Code
 
-在設定打開「顯示 Claude 用量」，再用一次 Claude Code。Revlimiter 每 30 秒檢查本機檔案，只有使用 Claude Code 時才會更新用量。狀態列沒有提供 Fable 每週額度或方案名稱。讀到有效用量時，Revlimiter 執行本機 Claude CLI（`claude auth status --json`），只取登入狀態與方案類型。標籤顯示目前 CLI 帳號的方案。歷史取樣沒有帳號識別資訊，可能包含其他帳號的用量。登出、CLI 無法使用、執行失敗、逾時或無法辨識方案時，卡片仍顯示用量，並隱藏方案標籤。同一期取最高用量，所以中途調降的數字可能要等到重置才會反映。
+在設定打開「顯示 Claude 用量」，再用一次 Claude Code。Revlimiter 每 30 秒檢查本機檔案，只有使用 Claude Code 時才會更新用量。狀態列沒有提供 Fable 每週額度或方案名稱。讀到有效用量時，Revlimiter 執行本機 Claude CLI（`claude auth status --json`），只取登入狀態與方案類型。標籤顯示目前 CLI 帳號的方案。歷史取樣沒有帳號識別資訊，可能包含其他帳號的用量。登出、CLI 無法使用、執行失敗、逾時或無法辨識方案時，卡片仍顯示用量，並隱藏方案標籤。每個時段各自取最新取樣往前 30 分鐘內的最高用量。持續取樣時，期中調降最多約 30 分鐘後會反映。
 
 **一直沒出現？** 請確認帳號有訂閱、已信任專案資料夾，再檢查是否啟用 `disableAllHooks`、專案另設 `statusLine`，或自訂了 `CLAUDE_CONFIG_DIR`。自動安裝使用預設的個人設定目錄。
 

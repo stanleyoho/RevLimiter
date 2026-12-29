@@ -1,3 +1,4 @@
+import os
 import AppKit
 import Foundation
 import Observation
@@ -20,6 +21,13 @@ enum InsightsTab: CaseIterable, Hashable {
 /// Holds the latest scan in memory only. Scans run while the Insights window is open and the switch is on.
 @MainActor @Observable
 final class InsightsModel {
+    private enum Update: Sendable {
+        case progress(InsightsSource, Int, Int)
+        case report(InsightsSource, InsightsReport)
+    }
+
+    private(set) var progress: (source: InsightsSource, completed: Int, total: Int)?
+    private(set) var reports: [InsightsSource: InsightsReport] = [:]
     private(set) var result: InsightsScanResult?
     var source: InsightsSource = .claude
     var tab: InsightsTab = .usage
@@ -58,18 +66,42 @@ final class InsightsModel {
         task = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.settings.insightsEnabled else { return }
+                let cancelled = OSAllocatedUnfairLock(initialState: false)
+                let (updates, continuation) = AsyncStream<Update>.makeStream()
                 let work = Task.detached(priority: .utility) {
-                    InsightsScanner().scan(enabled: true, isCancelled: { Task.isCancelled })
+                    defer { continuation.finish() }
+                    return InsightsScanner().scan(enabled: true, workers: 4, onProgress: {
+                        continuation.yield(.progress($0, $1, $2))
+                    }, onReport: {
+                        continuation.yield(.report($0, $1))
+                    }, isCancelled: { cancelled.withLock { $0 } })
                 }
-                let scanned = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-                if Task.isCancelled { return }
-                if self.settings.insightsEnabled, let scanned { self.result = scanned }
+                await withTaskCancellationHandler {
+                    for await update in updates {
+                        guard !Task.isCancelled, self.settings.insightsEnabled else { break }
+                        switch update {
+                        case let .progress(source, completed, total):
+                            self.progress = (source, completed, total)
+                        case let .report(source, report):
+                            self.progress = nil
+                            self.reports[source] = report
+                        }
+                    }
+                } onCancel: {
+                    cancelled.withLock { $0 = true }
+                    work.cancel()
+                }
+                let scanned = await work.value
+                guard !Task.isCancelled, self.settings.insightsEnabled else { return }
+                self.result = scanned
                 try? await Task.sleep(for: Self.refreshInterval)
             }
         }
     }
 
     private func stop() {
+        progress = nil
+        reports = [:]
         task?.cancel()
         task = nil
     }
