@@ -133,3 +133,14 @@
 "Monthly" = "每月";
 "Run grok login in Terminal" = "在終端機執行 grok login 登入";
 "Grok isn't reporting plan usage for this account" = "Grok 目前沒有提供這個帳號的用量";
+"Problem reporting" = "問題回報";
+"Report a problem…" = "回報問題⋯";
+"Report a problem" = "回報問題";
+"Back" = "返回";
+"Open on GitHub fills in a new issue with this report. You can edit it before submitting it publicly." = "按下「在 GitHub 開啟」會把這份內容帶到 GitHub 的新 issue 頁面。你可以先修改，送出後才會公開。";
+"Preparing report…" = "正在準備報告⋯";
+"Copy" = "拷貝";
+"Copied" = "已拷貝";
+"Open on GitHub" = "在 GitHub 開啟";
+"Could not open the browser. Please copy the report instead." = "無法開啟瀏覽器，請改用拷貝。";
+"You need a GitHub account to submit an issue." = "送出 issue 需要 GitHub 帳號。";

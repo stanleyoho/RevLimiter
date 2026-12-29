@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var settings: AppSettings
     let runningVersion: String?
     let maxHeight: CGFloat
+    var report: () -> Void = {}
     let close: () -> Void
 
     @State private var contentHeight: CGFloat = 0
@@ -55,6 +56,9 @@ struct SettingsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                     let version = runningVersion ?? String(localized: "dev")
                     Text("Version \(version)").font(.caption).foregroundStyle(.secondary)
+                    Divider()
+                    Text("Problem reporting").font(.subheadline.bold())
+                    Button("Report a problem…", action: report)
                     Divider()
                     Text("Menu bar").font(.subheadline.bold())
                     Toggle("Show menu bar icon", isOn: $settings.showMenuBarIcon)

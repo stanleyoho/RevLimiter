@@ -133,3 +133,14 @@
 "Monthly" = "Monthly";
 "Run grok login in Terminal" = "Run grok login in Terminal";
 "Grok isn't reporting plan usage for this account" = "Grok isn't reporting plan usage for this account";
+"Problem reporting" = "Problem reporting";
+"Report a problem…" = "Report a problem…";
+"Report a problem" = "Report a problem";
+"Back" = "Back";
+"Open on GitHub fills in a new issue with this report. You can edit it before submitting it publicly." = "Open on GitHub fills in a new issue with this report. You can edit it before submitting it publicly.";
+"Preparing report…" = "Preparing report…";
+"Copy" = "Copy";
+"Copied" = "Copied";
+"Open on GitHub" = "Open on GitHub";
+"Could not open the browser. Please copy the report instead." = "Could not open the browser. Please copy the report instead.";
+"You need a GitHub account to submit an issue." = "You need a GitHub account to submit an issue.";

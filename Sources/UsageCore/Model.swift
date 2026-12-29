@@ -52,6 +52,11 @@ public struct ProviderSnapshot: Equatable, Sendable, Codable {
     /// When the usage was observed, which can precede the poll for log data.
     public var fetchedAt: Date
     public var note: String?
+    var fallbackError: ProviderError?
+
+    enum CodingKeys: CodingKey {
+        case provider, planBadge, limits, fetchedAt, note
+    }
 
     public init(provider: ProviderID, planBadge: String?, limits: [UsageLimit], fetchedAt: Date, note: String?) {
         self.provider = provider

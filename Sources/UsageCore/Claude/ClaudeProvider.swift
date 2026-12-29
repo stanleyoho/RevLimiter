@@ -93,6 +93,8 @@ public struct ClaudeProvider: UsageProvider {
         touchMarker()
         var five: [(window: Window, time: Double)] = []
         var week: [(window: Window, time: Double)] = []
+        var readable = false
+        var decoded = false
         var latest: Double?
         let seconds = now.timeIntervalSince1970
         for file in files {
@@ -106,14 +108,17 @@ public struct ClaudeProvider: UsageProvider {
                 continue
             }
             guard !temporary, let size = info.fileSize, size <= 65536,
-                  let data = try? Data(contentsOf: file), data.count <= 65536,
-                  let sample = try? JSONDecoder().decode(Sample.self, from: data),
-                  sample.v == 1, sample.sampled_at > 0, sample.sampled_at <= seconds + 60 else { continue }
+                  let data = try? Data(contentsOf: file), data.count <= 65536 else { continue }
+            readable = true
+            guard let sample = try? JSONDecoder().decode(Sample.self, from: data), sample.v == 1 else { continue }
+            decoded = true
+            guard sample.sampled_at > 0, sample.sampled_at <= seconds + 60 else { continue }
             let count = five.count + week.count
             if let value = sample.rate_limits.five, value.valid(now: seconds, duration: 18000) { five.append((value, sample.sampled_at)) }
             if let value = sample.rate_limits.week, value.valid(now: seconds, duration: 604800) { week.append((value, sample.sampled_at)) }
             if five.count + week.count > count { latest = max(latest ?? 0, sample.sampled_at) }
         }
+        if readable && !decoded { throw .formatChanged("claude.sample") }
         guard let latest else { throw .notSetUp }
         var limits: [UsageLimit] = []
         func append(_ values: [(window: Window, time: Double)], key: String, label: String, group: LimitGroup, duration: Int) {
