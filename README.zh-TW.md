@@ -202,7 +202,7 @@ Revlimiter 會依 macOS 偏好語言清單的順序，採用最先出現的英�
 可以。app 是 universal（Apple 晶片與 Intel），需要 macOS 14 以上。
 
 **某個服務沒有資料。**
-請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。Claude Code 請參考[狀態列排查說明](#claude-code)。 若看不到 Grok，請確認已安裝官方 CLI，執行 `grok login` 後等候最多 5 分鐘。
+請確認已登入 Codex CLI。Gemini 請在終端機執行 `agy` 登入，最多等 5 分鐘再查看。Claude Code 請參考[狀態列排查說明](#claude-code)。若看不到 Grok，請確認已安裝官方 CLI，執行 `grok login` 後等候最多 5 分鐘。
 
 **在哪裡可以查看 Claude Code 用量上限？**
 請在 Claude Code 裡執行 `/usage` 查看用量上限。想在選單列查看，請開啟[顯示 Claude 用量](#claude-code)。開啟洞察後，仍可從本機紀錄查看 Claude Code 的使用歷史。
@@ -237,7 +237,7 @@ scripts/make-icon.sh
 
 Revlimiter is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, Google, or xAI. Claude, Claude Code, ChatGPT, Codex, Gemini, Grok and Antigravity are trademarks of their respective owners; their names and logos are used only to identify the services Revlimiter reads.
 
-（中文說明：Revlimiter 是獨立專案，與 Anthropic、OpenAI、Google 沒有隸屬、背書或贊助關係。上述名稱與標誌為各自擁有者的商標，僅用來標示 Revlimiter 所讀取的服務。）
+（中文說明：Revlimiter 是獨立專案，與 Anthropic、OpenAI、Google、xAI 沒有隸屬、背書或贊助關係。上述名稱與標誌為各自擁有者的商標，僅用來標示 Revlimiter 所讀取的服務。）
 
 ## 授權
 

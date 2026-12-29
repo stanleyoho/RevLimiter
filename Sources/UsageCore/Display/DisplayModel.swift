@@ -39,7 +39,7 @@ public enum DisplayModel {
         case .authExpired:
             if provider == .grok { String(localized: "Run grok login in Terminal") }
             else {
-            provider == .antigravity ? String(localized: "Run agy in Terminal and sign in") : String(localized: "Signed out: open codex once to fix")
+                provider == .antigravity ? String(localized: "Run agy in Terminal and sign in") : String(localized: "Signed out: open codex once to fix")
             }
         case .notSetUp:
             provider == .antigravity ? String(localized: "Install the Antigravity CLI (agy) to read usage") : String(localized: "Not set up on this Mac")

@@ -147,10 +147,13 @@ struct ProcessLineRunner: LineRunner {
         var pending = Data()
         var total = 0
         while ProcessInfo.processInfo.systemUptime < deadline {
+            let running = process.isRunning
             let count = read(reader.fileDescriptor, &buffer, bufferSize)
             if count == 0 { break }
             if count < 0 {
-                if process.isRunning && (errno == EAGAIN || errno == EINTR) {
+                let readError = errno
+                if readError == EINTR { continue }
+                if readError == EAGAIN && running {
                     usleep(5000)
                     continue
                 }

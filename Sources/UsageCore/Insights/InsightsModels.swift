@@ -19,7 +19,6 @@ public enum InsightsSource: String, CaseIterable, Sendable, Hashable {
         case .gemini: .antigravity
         }
     }
-
 }
 
 /// Token counts with cached input split out, so `input + cacheRead + cacheWrite` is all input processed.
