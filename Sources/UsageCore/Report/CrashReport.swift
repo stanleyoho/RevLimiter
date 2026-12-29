@@ -2,9 +2,9 @@ import Foundation
 
 public enum CrashReport {
     private struct Header: Decodable {
-        let bug_type: String
-        let bundleID: String
-        let app_version: String
+        let bug_type: String?
+        let bundleID: String?
+        let app_version: String?
     }
 
     private struct Body: Decodable {
@@ -29,7 +29,7 @@ public enum CrashReport {
             for frame in frames {
                 guard frame.inline != true, let image = frame.imageIndex, images.indices.contains(image),
                       images[image].CFBundleIdentifier == bundle else { continue }
-                guard let symbol = frame.symbol, !symbol.isEmpty, !symbol.contains("/"),
+                guard let symbol = frame.symbol, !symbol.isEmpty, !symbol.contains("/"), !symbol.contains("@"),
                       symbol.rangeOfCharacter(from: .controlCharacters) == nil else { return "unknown" }
                 let clipped = symbol.prefix(120)
                 guard clipped.utf8.count <= 600 else { return "unknown" }
@@ -66,15 +66,25 @@ public enum CrashReport {
             var result = "Last crash: none"
             for (offset, candidate) in candidates.prefix(20).enumerated() {
                 guard let data = contents(candidate.0), data.count <= 2_097_152,
-                      let newline = data.firstIndex(of: 10),
-                      let header = try? decoder.decode(Header.self, from: data.prefix(upTo: newline)),
-                      let body = try? decoder.decode(Body.self, from: data.suffix(from: newline)),
+                      !data.isEmpty else {
+                    if offset == 0 { result = "Last crash: unreadable" }
+                    continue
+                }
+                let newline = data.firstIndex(of: 10) ?? data.endIndex
+                let firstLine = data.prefix(upTo: newline)
+                guard let header = try? decoder.decode(Header.self, from: firstLine) else {
+                    if offset == 0, (try? JSONSerialization.jsonObject(with: firstLine, options: .fragmentsAllowed)) == nil {
+                        result = "Last crash: unreadable"
+                    }
+                    continue
+                }
+                guard header.bug_type == "309", header.bundleID == bundle, header.app_version == version else { continue }
+                guard let body = try? decoder.decode(Body.self, from: data.suffix(from: newline)),
                       let match = body.captureTime.prefixMatch(of: /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}/)
                 else {
                     if offset == 0 { result = "Last crash: unreadable" }
                     continue
                 }
-                guard header.bug_type == "309", header.bundleID == bundle, header.app_version == version else { continue }
                 let raw = body.exception?.type ?? ""
                 let type = raw.utf8.count <= 120 && raw.wholeMatch(of: /^[A-Z0-9_]+$/) != nil ? raw : "unknown"
                 return "Last crash \(match.output), version \(version)\n\(type) \(body.function(bundle))"

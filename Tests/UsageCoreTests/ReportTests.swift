@@ -32,7 +32,7 @@ struct ReportTests {
         let valid = "Last crash 2026-12-29 14:08, version 1.2.0\nEXC_BREAKPOINT parseLimits(_:)"
         try Data(fixture().utf8).write(to: file)
         #expect(await read(dir) == valid)
-        for symbol in ["/Users/someone/x", "a\\tb", ""] {
+        for symbol in ["/Users/someone/x", "a\\tb", "a@b.co", ""] {
             try Data(fixture(symbol).utf8).write(to: file)
             #expect(await read(dir).hasSuffix("EXC_BREAKPOINT unknown"))
         }
@@ -40,6 +40,10 @@ struct ReportTests {
         #expect(await read(dir).hasSuffix("EXC_BREAKPOINT " + String(repeating: "x", count: 120)))
         for (key, replacement) in [("test.rlcrash","other"),("1.2.0","2.0"),("309","300")] {
             try Data(fixture().replacingOccurrences(of: key, with: replacement).utf8).write(to: file)
+            #expect(await read(dir) == "Last crash: none")
+        }
+        for header in [#"{"bug_type":"309","bundleID":"test.rlcrash","app_version":"2.0"}"#, #"{"bug_type":"298"}"#] {
+            try Data((header + "\n{}").utf8).write(to: file)
             #expect(await read(dir) == "Last crash: none")
         }
         for (key, replacement) in [("Thread\":0","Thread\":1"),("Thread\":0","Thread\":-1"),("Index\":1","Index\":2"),("Index\":1","Index\":-1")] {
@@ -67,7 +71,9 @@ struct ReportTests {
         try Data(fixture().utf8).write(to: older)
         try FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: older.path)
         for i in 0..<20 {
-            try Data(fixture().replacingOccurrences(of: "309", with: "300").utf8).write(to: dir.appendingPathComponent("Revlimiter-\(i).ips"))
+            let newer = dir.appendingPathComponent("Revlimiter-\(i).ips")
+            try Data(fixture().replacingOccurrences(of: "309", with: "300").utf8).write(to: newer)
+            try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(Double(i + 1))], ofItemAtPath: newer.path)
         }
         #expect(await read(dir) == "Last crash: none")
         #expect(await read(dir.appendingPathComponent("missing")) == "Last crash: unreadable")

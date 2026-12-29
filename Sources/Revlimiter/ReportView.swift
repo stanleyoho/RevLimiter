@@ -5,6 +5,7 @@ struct ReportView: View {
     let model: AppModel
     let maxHeight: CGFloat
     let back: () -> Void
+    @State private var contentHeight: CGFloat = 0
     @State private var report: ProblemReport?
     @State private var copied = false
     @State private var failed = false
@@ -42,7 +43,8 @@ struct ReportView: View {
                     Text("You need a GitHub account to submit an issue.").font(.caption).foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.trailing, 12)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                .padding(.trailing, contentHeight > maxHeight - 60 ? 16 : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: max(0, maxHeight - 60))
@@ -52,8 +54,9 @@ struct ReportView: View {
         .task {
             let bundle = Bundle.main
             let version = model.runningVersion ?? "dev"
+            let crashVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
             let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/DiagnosticReports")
-            let crash = await CrashReport.read(directory: directory, bundle: bundle.bundleIdentifier ?? "", version: version)
+            let crash = await CrashReport.read(directory: directory, bundle: bundle.bundleIdentifier ?? "", version: crashVersion)
             guard !Task.isCancelled else { return }
             let os = ProcessInfo.processInfo.operatingSystemVersion
             #if arch(arm64)
