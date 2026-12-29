@@ -109,7 +109,8 @@ private struct PlanFixture {
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: target.path)
         try FileManager.default.createSymbolicLink(at: bin.appendingPathComponent("claude"), withDestinationURL: target)
         let path = ProcessInfo.processInfo.environment["PATH"]
-        let plan = ClaudePlan(home: box.root, path: bin.path)
+        var plan = ClaudePlan(home: box.root, path: bin.path)
+        plan.timeout = .seconds(30)
         #expect(await plan.badge() == "Team")
         #expect(ProcessInfo.processInfo.environment["PATH"] == path)
     }
@@ -123,7 +124,7 @@ private struct PlanFixture {
             let slow = mode == "timeout" || mode == "cancel"
             let end = slow ? "/bin/sleep 5" : (mode == "failure" ? "exit 1" : "exit 0")
             try box.install("""
-            /bin/sleep 5 >/dev/null 2>&1 &
+            /bin/sleep 60 >/dev/null 2>&1 &
             echo $! > '\(marker.path)'
             echo '{"loggedIn":true,"subscriptionType":"max"}'
             \(end)
