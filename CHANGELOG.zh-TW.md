@@ -4,7 +4,7 @@
 
 這裡列出 Revlimiter 每個版本的重要變更。下載請到 [Releases](https://github.com/stanleyoho/revlimiter/releases)。
 
-## [1.3.0] - 未發佈
+## [1.3.0] - 2027-01-01
 
 ### 新增
 
