@@ -72,7 +72,7 @@ xattr -dr com.apple.quarantine /Applications/Revlimiter.app
 | Grok | 安裝官方 Grok CLI，再執行 `grok login` 登入。未安裝時不顯示。 |
 | Gemini | 安裝 [Antigravity CLI](https://antigravity.google/)（`brew install --cask antigravity-cli`，1.5.22 以上），再執行 `agy` 登入。 |
 
-Codex 和 Gemini 約 5 分鐘內會更新。選單列、設定與洞察的用法請看[使用手冊](docs/user-guide.zh-TW.md)。
+Codex、Grok 和 Gemini 約 5 分鐘內會更新。選單列、設定與洞察的用法請看[使用手冊](docs/user-guide.zh-TW.md)。
 
 ### Claude Code
 
@@ -115,7 +115,7 @@ Codex 和 Gemini 約 5 分鐘內會更新。選單列、設定與洞察的用法
 
 Revlimiter is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, Google, or xAI. Claude, Claude Code, ChatGPT, Codex, Gemini, Grok and Antigravity are trademarks of their respective owners; their names and logos are used only to identify the services Revlimiter reads.
 
-（中文說明：Revlimiter 是獨立專案，與 Anthropic、OpenAI、Google 沒有隸屬、背書或贊助關係。上述名稱與標誌為各自擁有者的商標，僅用來標示 Revlimiter 所讀取的服務。）
+（中文說明：Revlimiter 是獨立專案，與 Anthropic、OpenAI、Google、xAI 沒有隸屬、背書或贊助關係。上述名稱與標誌為各自擁有者的商標，僅用來標示 Revlimiter 所讀取的服務。）
 
 ## 授權
 
