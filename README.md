@@ -15,7 +15,7 @@
   <img src="docs/images/hero-en.png" width="880" alt="Revlimiter in the menu bar, as a floating pill and as a panel with Claude, Codex and Gemini limits (example data)">
 </p>
 
-[Install](#install) · [First launch](#first-launch) · [Set up](#set-up) · [Privacy](#privacy--security) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
+[Website](https://revlimiter.jslab.studio/) · [Install](#install) · [First launch](#first-launch) · [Set up](#set-up) · [Privacy](#privacy--security) · [User guide](docs/user-guide.md) · [Changelog](CHANGELOG.md)
 
 ## Features
 

@@ -15,7 +15,7 @@
   <img src="docs/images/hero-zh-TW.png" width="880" alt="Revlimiter 的選單列、懸浮數字條與面板，顯示 Claude、Codex 與 Gemini 的用量上限（示範數字）">
 </p>
 
-[安裝](#安裝) · [第一次開啟](#第一次開啟) · [設定服務](#設定服務) · [隱私與安全](#隱私與安全) · [使用手冊](docs/user-guide.zh-TW.md) · [更新紀錄](CHANGELOG.zh-TW.md)
+[介紹頁](https://revlimiter.jslab.studio/zh-tw/) · [安裝](#安裝) · [第一次開啟](#第一次開啟) · [設定服務](#設定服務) · [隱私與安全](#隱私與安全) · [使用手冊](docs/user-guide.zh-TW.md) · [更新紀錄](CHANGELOG.zh-TW.md)
 
 ## 功能
 
